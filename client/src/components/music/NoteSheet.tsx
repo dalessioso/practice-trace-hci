@@ -248,7 +248,7 @@ export function NoteSheet({
               role={editable ? undefined : 'button'}
               tabIndex={editable || !onBarClick ? -1 : 0}
               aria-label={editable ? undefined : `Go to bar ${bar}`}
-              className={cn(!editable && onBarClick && 'cursor-pointer focus:outline-none', editable && 'cursor-crosshair')}
+              className={cn('outline-none', !editable && onBarClick && 'cursor-pointer', editable && 'cursor-crosshair')}
               onClick={(e) => onBackgroundClick(e, bar)}
               onKeyDown={(e) => {
                 if (!editable && (e.key === 'Enter' || e.key === ' ')) {

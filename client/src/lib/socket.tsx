@@ -85,7 +85,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         return;
       }
       toast.message(`${p.actorName} started a band loop · bars ${p.startBar}–${p.endBar}`);
-      void engine.loopRange(p.startBar, p.endBar, { band: true, tempoPercent: p.tempoPercent });
+      void engine.loopRange(p.startBar, p.endBar, { band: true, origin: 'remote', tempoPercent: p.tempoPercent });
     });
     s.on('loop:stop', (p: { songId?: string; actorName: string }) => {
       if (p.songId && p.songId !== songRef.current) return;
@@ -106,6 +106,24 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     if (!socket || !connected || !band) return;
     socket.emit('band:join', { bandId: band.id }, () => socket.emit('presence:update', pageRef.current));
   }, [socket, connected, band?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When a band loop I started ends (Stop loop, transport stop, pause, seeking out), tell the band.
+  useEffect(() => {
+    if (!socket) return;
+    let prev = engine.getState();
+    const unsubscribe = engine.subscribe(() => {
+      const next = engine.getState();
+      const was = prev.loop?.band && prev.loop.origin === 'me' && (prev.playing || prev.countingIn);
+      const still =
+        next.loop?.band && next.loop.origin === 'me' && (next.playing || next.countingIn) &&
+        next.loop.startBar === prev.loop?.startBar && next.loop.endBar === prev.loop?.endBar;
+      if (was && !still) socket.emit('loop:stop', { songId: prev.songId });
+      prev = next;
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [socket]);
 
   const setPage = (page: string, songId?: string) => {
     pageRef.current = { page, songId };

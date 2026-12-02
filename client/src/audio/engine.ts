@@ -39,7 +39,7 @@ export type EngineState = {
   /** Song-time seconds at the original tempo (what the scrubber shows). */
   seconds: number;
   durationSec: number;
-  loop: { startBar: number; endBar: number; band?: boolean } | null;
+  loop: { startBar: number; endBar: number; band?: boolean; origin?: 'me' | 'remote' } | null;
   tempoPercent: number;
   mix: MixMode;
   myInstrument: Instrument | null;
@@ -341,7 +341,7 @@ class AudioEngine {
   }
 
   // ---------- looping ----------
-  setLoop(startBar: number, endBar: number, opts: { band?: boolean; seek?: boolean } = {}) {
+  setLoop(startBar: number, endBar: number, opts: { band?: boolean; origin?: 'me' | 'remote'; seek?: boolean } = {}) {
     if (!this.song) return;
     const s = Math.max(1, Math.min(startBar, this.song.barCount));
     const e = Math.max(s, Math.min(endBar, this.song.barCount));
@@ -350,7 +350,7 @@ class AudioEngine {
     transport.loop = true;
     const cur = this.state.bar;
     if (opts.seek !== false && (cur < s || cur > e)) transport.ticks = this.barToTicks(s);
-    this.set({ loop: { startBar: s, endBar: e, band: opts.band } });
+    this.set({ loop: { startBar: s, endBar: e, band: opts.band, origin: opts.origin } });
     this.syncPosition();
   }
 
@@ -360,9 +360,9 @@ class AudioEngine {
   }
 
   /** Starts looping a range from its first bar (used by "Loop these bars as a band"). */
-  async loopRange(startBar: number, endBar: number, opts: { band?: boolean; tempoPercent?: number } = {}) {
+  async loopRange(startBar: number, endBar: number, opts: { band?: boolean; origin?: 'me' | 'remote'; tempoPercent?: number } = {}) {
     this.stopQueue();
-    this.setLoop(startBar, endBar, { band: opts.band, seek: false });
+    this.setLoop(startBar, endBar, { band: opts.band, origin: opts.origin, seek: false });
     this.transport.ticks = this.barToTicks(startBar);
     if (opts.tempoPercent) this.setTempoPercent(opts.tempoPercent);
     await this.play();

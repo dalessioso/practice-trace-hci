@@ -12,12 +12,10 @@ export function useBandLoop(songId: string, startBar: number, endBar: number) {
   return {
     active,
     start: async () => {
-      await engine.loopRange(startBar, endBar, { band: true });
+      await engine.loopRange(startBar, endBar, { band: true, origin: 'me' });
       socket?.emit('loop:start', { songId, startBar, endBar, tempoPercent: tempo });
     },
-    stop: () => {
-      engine.stopLoop();
-      socket?.emit('loop:stop', { songId });
-    },
+    // loop:stop is broadcast by SocketProvider whenever a loop I started ends, however it ends.
+    stop: () => engine.stopLoop(),
   };
 }

@@ -116,6 +116,7 @@ export function SettingsPopover({ tracks, onResetTraces, privateCount }: { track
                         </button>
                         <button
                           aria-pressed={isolated}
+                          aria-label={`Isolate ${t.name}`}
                           onClick={() => engine.isolate(isolated ? null : t.id)}
                           className={cn('h-6 rounded border px-1.5 text-[10px] font-semibold', isolated ? 'border-brand bg-brand text-white' : 'border-line text-muted')}
                         >

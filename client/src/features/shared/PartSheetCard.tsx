@@ -15,9 +15,9 @@ import { engine } from '@/audio/engine';
 import { cn } from '@/lib/utils';
 
 const DURATIONS = [
-  { value: 0.5, label: '♪', name: 'Eighth' },
-  { value: 1, label: '♩', name: 'Quarter' },
-  { value: 2, label: '𝅗𝅥', name: 'Half' },
+  { value: 0.5, label: '1/8', name: 'Eighth' },
+  { value: 1, label: '1/4', name: 'Quarter' },
+  { value: 2, label: '1/2', name: 'Half' },
 ];
 
 /**
@@ -125,7 +125,7 @@ export function PartSheetCard({
                 aria-pressed={duration === d.value}
                 aria-label={`${d.name} note`}
                 onClick={() => setDuration(d.value)}
-                className={cn('h-7 w-8 rounded-md border font-[var(--font-music)] text-[15px] leading-none', duration === d.value ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-white')}
+                className={cn('h-7 w-9 rounded-md border text-[11px] font-semibold', duration === d.value ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-white')}
               >
                 {d.label}
               </button>
