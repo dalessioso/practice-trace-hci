@@ -28,8 +28,8 @@ export function TransportBar() {
 
   return (
     <footer className="z-20 flex h-[76px] shrink-0 items-center gap-4 bg-navy px-4 text-white md:px-[26px]" aria-label="Transport">
-      <div className="flex w-[200px] min-w-0 items-center gap-[10px] md:w-[460px]">
-        <div aria-hidden className="flex h-[33px] w-[33px] shrink-0 items-center justify-center rounded-[7px] bg-gradient-to-br from-[#7b6cf6] to-[#4b3be0] text-[8.5px] font-bold text-white/80">
+      <div className="flex w-[112px] min-w-0 items-center gap-[10px] sm:w-[200px] md:w-[460px]">
+        <div aria-hidden className="hidden h-[33px] w-[33px] shrink-0 sm:flex items-center justify-center rounded-[7px] bg-gradient-to-br from-[#7b6cf6] to-[#4b3be0] text-[8.5px] font-bold text-white/80">
           PT
         </div>
         <div className="min-w-0">
@@ -57,7 +57,7 @@ export function TransportBar() {
         >
           <Square size={11} strokeWidth={2.2} aria-hidden />
         </button>
-        <span className="w-[30px] text-right text-[10.5px] tabular-nums text-white/60">{formatTime(seconds)}</span>
+        <span className="hidden w-[30px] text-right text-[10.5px] tabular-nums text-white/60 sm:inline">{formatTime(seconds)}</span>
         <Slider
           dark
           className="max-w-[430px] flex-1"
@@ -70,7 +70,7 @@ export function TransportBar() {
           thumbLabel="Song position"
           aria-valuetext={`${formatTime(seconds)} of ${formatTime(duration)}, bar ${bar}`}
         />
-        <span className="w-[30px] text-[10.5px] tabular-nums text-white/60">{formatTime(Math.round(duration))}</span>
+        <span className="hidden w-[30px] text-[10.5px] tabular-nums text-white/60 sm:inline">{formatTime(Math.round(duration))}</span>
       </div>
 
       <div className="flex w-[44px] flex-col items-end leading-none" aria-label={`Bar ${bar}`}>

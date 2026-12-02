@@ -39,7 +39,7 @@ export function PracticePage() {
   const traces = useMemo(() => tracesQ.data ?? [], [tracesQ.data]);
 
   const mark = useCallback(() => {
-    if (!song || m.create.isPending) return;
+    if (!song) return;
     const pos = engine.getMarkPosition();
     setFlash(true);
     window.setTimeout(() => setFlash(false), 180);
@@ -50,7 +50,7 @@ export function PracticePage() {
         onError: (e) => toast.error(`Couldn’t drop a trace: ${errorMessage(e)}`),
       },
     );
-  }, [song, m.create]);
+  }, [song, m.create.mutate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Space / M mark at the current bar and beat without stopping playback.
   useEffect(() => {

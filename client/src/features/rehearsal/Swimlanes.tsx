@@ -18,7 +18,7 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
   return (
     <div>
       <div className="flex">
-        <div className="w-[150px] shrink-0" />
+        <div className="w-[96px] shrink-0 sm:w-[150px]" />
         <SectionRow sections={sections} barCount={barCount} inline className="flex-1" />
       </div>
       <ul className="mt-[6px]" aria-label="Shared traces by member">
@@ -26,7 +26,7 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
           const mine = traces.filter((t) => t.userId === m.userId);
           return (
             <li key={m.id} className="flex h-[61px] items-center border-b border-line-soft first:border-t">
-              <div className="flex w-[150px] shrink-0 items-center gap-[9px]">
+              <div className="flex w-[96px] shrink-0 items-center gap-[9px] sm:w-[150px]">
                 <MemberShape instrument={m.instrument} size={21} />
                 <div className="leading-tight">
                   <p className="text-[11px] font-bold">{m.user.displayName}</p>
@@ -45,9 +45,9 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
                         aria-label={label}
                         onClick={() => engine.seekToBar(t.bar)}
                         className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm transition-transform hover:scale-125"
-                        style={{ left: `${x(t.bar, t.beat)}%` }}
+                        style={{ left: `clamp(10px, ${x(t.bar, t.beat)}%, calc(100% - 10px))` }}
                       >
-                        <MemberShape instrument={m.instrument} variant="solid" size={m.instrument === 'KEYS' ? 15 : 13} wide={m.instrument !== 'KEYS'} />
+                        <MemberShape instrument={m.instrument} variant="solid" size={15} />
                       </button>
                     </Tooltip>
                   );

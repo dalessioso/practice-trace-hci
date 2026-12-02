@@ -280,6 +280,7 @@ class AudioEngine {
   seekToBar(bar: number, beatQ = 0) {
     if (!this.song) return;
     const b = Math.min(Math.max(1, bar), this.song.barCount);
+    this.leaveLoopIfOutside(b);
     this.transport.ticks = this.barToTicks(b) + Math.round(beatQ * this.transport.PPQ);
     this.syncPosition();
   }
@@ -288,8 +289,18 @@ class AudioEngine {
   seekToSeconds(sec: number) {
     if (!this.song) return;
     const q = (sec * this.song.bpm) / 60;
+    this.leaveLoopIfOutside(Math.floor(q / this.quarterPerBar) + 1);
     this.transport.ticks = Math.round(Math.max(0, q) * this.transport.PPQ);
     this.syncPosition();
+  }
+
+  /** Seeking outside an active loop ends it (and any queue run), so playback can't run past the song. */
+  private leaveLoopIfOutside(bar: number) {
+    const loop = this.state.loop;
+    if (loop && (bar < loop.startBar || bar > loop.endBar)) {
+      this.stopQueue();
+      this.clearLoop();
+    }
   }
 
   private tick = () => {

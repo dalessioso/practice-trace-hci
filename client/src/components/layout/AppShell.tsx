@@ -28,14 +28,14 @@ export function AppShell() {
     mainRef.current?.scrollTo({ top: 0 });
   }, [pathname]);
   return (
-    <div className="flex h-full flex-col">
+    <div className="fixed inset-0 flex flex-col overflow-hidden">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-[12px] focus:font-semibold">
         Skip to content
       </a>
       <TopBar />
       <div className="flex min-h-0 flex-1">
         <Sidebar />
-        <main ref={mainRef} id="main" className="min-w-0 flex-1 overflow-y-auto" tabIndex={-1}>
+        <main ref={mainRef} id="main" className="min-w-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none focus-visible:outline-none" tabIndex={-1}>
           <div className="px-4 pb-12 pt-8 md:px-10 md:pt-[44px]">
             <Suspense fallback={<LoadingCard label="Loading page" />}>
               <Outlet />

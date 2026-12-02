@@ -14,6 +14,8 @@ import { INSTRUMENTS } from '@/lib/members';
 import { ApiError, errorMessage } from '@/lib/api';
 import type { Instrument } from '@/lib/types';
 import { LoadingCard, ErrorState } from '@/components/ui/states';
+import { ConfirmDialog } from '@/components/ui/confirm';
+import type { BandMember } from '@/lib/types';
 
 function CreateBandCard() {
   const { create } = useBandMutations();
@@ -108,6 +110,7 @@ function CurrentBand() {
   const { rotateInvite, updateMember, removeMember, rename } = useBandMutations();
   const navigate = useNavigate();
   const [bandName, setBandName] = useState(band?.name ?? '');
+  const [removing, setRemoving] = useState<BandMember | null>(null);
   if (!band) return null;
   const isOwner = membership?.role === 'OWNER';
   const link = `${window.location.origin}/join/${band.inviteCode}`;
@@ -202,22 +205,7 @@ function CurrentBand() {
                 <span className="text-[12px] text-ink-2">{INSTRUMENTS[m.instrument].label}</span>
               )}
               {m.role !== 'OWNER' && canEdit && (
-                <Button
-                  size="sm"
-                  variant="danger-ghost"
-                  onClick={() =>
-                    removeMember.mutate(
-                      { bandId: band.id, memberId: m.id },
-                      {
-                        onSuccess: () => {
-                          toast.success(m.userId === user?.id ? `You left ${band.name}` : `Removed ${m.user.displayName}`);
-                          if (m.userId === user?.id) navigate('/bands');
-                        },
-                        onError: (err) => toast.error(errorMessage(err)),
-                      },
-                    )
-                  }
-                >
+                <Button size="sm" variant="danger-ghost" onClick={() => setRemoving(m)}>
                   {m.userId === user?.id ? 'Leave' : 'Remove'}
                 </Button>
               )}
@@ -225,6 +213,34 @@ function CurrentBand() {
           );
         })}
       </ul>
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={removing?.userId === user?.id ? `Leave ${band.name}?` : `Remove ${removing?.user.displayName}?`}
+        description={
+          removing?.userId === user?.id
+            ? 'You’ll lose access to this band’s songs, rehearsals and queue. You can rejoin with the invite code.'
+            : 'They’ll lose access to this band’s songs, rehearsals and queue. They can rejoin with the invite code.'
+        }
+        confirmLabel={removing?.userId === user?.id ? 'Leave band' : 'Remove'}
+        danger
+        busy={removeMember.isPending}
+        onConfirm={() => {
+          const m = removing;
+          if (!m) return;
+          removeMember.mutate(
+            { bandId: band.id, memberId: m.id },
+            {
+              onSuccess: () => {
+                setRemoving(null);
+                toast.success(m.userId === user?.id ? `You left ${band.name}` : `Removed ${m.user.displayName}`);
+                if (m.userId === user?.id) navigate('/bands');
+              },
+              onError: (err) => toast.error(errorMessage(err)),
+            },
+          );
+        }}
+      />
     </section>
   );
 }

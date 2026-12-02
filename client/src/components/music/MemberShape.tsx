@@ -38,11 +38,7 @@ export function MemberShape({ instrument, size = 16, variant = 'soft', wide, cla
       el = <rect x={1.5} y={2.5} width={vw - 3} height={15} rx={2} fill={fill} stroke={stroke} strokeWidth={sw} />;
       break;
     case 'triangle':
-      el = wide ? (
-        <path d={`M${vw * 0.3} 3 L${vw * 0.7} 3 L${vw - 1.5} 17.5 L1.5 17.5 Z`} fill={triFill} stroke={variant === 'solid' ? '#fff' : triFill} strokeWidth={sw} strokeLinejoin="round" />
-      ) : (
-        <path d={`M${vw / 2} 2 L${vw - 1.5} 17.5 L1.5 17.5 Z`} fill={triFill} stroke={variant === 'solid' ? '#fff' : triFill} strokeWidth={sw} strokeLinejoin="round" />
-      );
+      el = <path d={`M${vw / 2} 1.5 L${vw - 1.5} 18 L1.5 18 Z`} fill={triFill} stroke={variant === 'solid' ? '#fff' : triFill} strokeWidth={sw} strokeLinejoin="round" />;
       break;
     case 'diamond':
       el = <path d={`M${vw / 2} 1.5 L${vw - 1.5} 10 L${vw / 2} 18.5 L1.5 10 Z`} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
