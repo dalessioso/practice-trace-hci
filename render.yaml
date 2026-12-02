@@ -1,0 +1,31 @@
+# Render Blueprint — Express + Socket.IO API
+services:
+  - type: web
+    name: practice-trace-api
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --include=dev && npm -w server exec -- prisma migrate deploy && npm -w server run build
+    startCommand: npm -w server run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_MIDI_BUCKET
+        value: midi
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: DEV_AUTH
+        value: "false"

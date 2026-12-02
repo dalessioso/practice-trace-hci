@@ -1,0 +1,215 @@
+// Practice Trace Studio data model.
+// Hosted on Supabase Postgres. DATABASE_URL uses the pooled connection,
+// DIRECT_URL the direct one (needed by `prisma migrate`).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Instrument {
+  GUITAR
+  BASS
+  DRUMS
+  KEYS
+  OTHER
+}
+
+enum BandRole {
+  OWNER
+  MEMBER
+}
+
+enum Difficulty {
+  TIMING
+  NOTES
+  ENTRANCE
+  TRANSITION
+}
+
+/// id is the Supabase auth user id (auth.users.id).
+model User {
+  id          String   @id
+  displayName String
+  email       String   @unique
+  createdAt   DateTime @default(now())
+
+  memberships BandMember[]
+  traces      PracticeTrace[]
+  cues        Cue[]
+  versions    ArrangementVersion[]
+}
+
+model Band {
+  id         String   @id @default(cuid())
+  name       String
+  inviteCode String   @unique
+  createdAt  DateTime @default(now())
+
+  members BandMember[]
+  songs   Song[]
+  queues  LoopQueue[]
+}
+
+model BandMember {
+  id         String     @id @default(cuid())
+  userId     String
+  bandId     String
+  instrument Instrument @default(OTHER)
+  role       BandRole   @default(MEMBER)
+  joinedAt   DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  band Band @relation(fields: [bandId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bandId])
+  @@index([bandId])
+  @@index([userId])
+}
+
+model Song {
+  id            String   @id @default(cuid())
+  bandId        String
+  title         String
+  bpm           Int
+  timeSignature String   @default("4/4")
+  barCount      Int
+  durationSec   Int
+  midiFileUrl   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  band        Band            @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  tracks      Track[]
+  sections    Section[]
+  cues        Cue[]
+  arrangement Arrangement?
+  traces      PracticeTrace[]
+  queues      LoopQueue[]
+
+  @@index([bandId])
+}
+
+/// notes: Array<{ bar: number; beat: number; midi: number; duration: number; velocity: number }>
+/// bar is 1-based, beat is 0-based fractional position inside the bar (in quarter notes),
+/// duration is in beats.
+model Track {
+  id         String     @id @default(cuid())
+  songId     String
+  name       String
+  instrument Instrument
+  notes      Json       @default("[]")
+  order      Int        @default(0)
+
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@index([songId])
+}
+
+model Section {
+  id       String @id @default(cuid())
+  songId   String
+  name     String
+  startBar Int
+  endBar   Int
+  order    Int    @default(0)
+
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@index([songId])
+}
+
+model Cue {
+  id        String   @id @default(cuid())
+  songId    String
+  bar       Int
+  text      String
+  authorId  String
+  createdAt DateTime @default(now())
+
+  song   Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([songId])
+  @@index([authorId])
+}
+
+/// current: { sections, tracks: [{id,name,instrument}], cues } snapshot of the live arrangement.
+model Arrangement {
+  id        String   @id @default(cuid())
+  songId    String   @unique
+  current   Json     @default("{}")
+  updatedAt DateTime @updatedAt
+
+  song     Song                 @relation(fields: [songId], references: [id], onDelete: Cascade)
+  versions ArrangementVersion[]
+}
+
+model ArrangementVersion {
+  id            String   @id @default(cuid())
+  arrangementId String
+  snapshot      Json
+  label         String
+  authorId      String
+  createdAt     DateTime @default(now())
+
+  arrangement Arrangement @relation(fields: [arrangementId], references: [id], onDelete: Cascade)
+  author      User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([arrangementId])
+  @@index([authorId])
+}
+
+model PracticeTrace {
+  id         String      @id @default(cuid())
+  songId     String
+  userId     String
+  bar        Int
+  beat       Int
+  difficulty Difficulty?
+  note       String?
+  isShared   Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([songId, isShared])
+  @@index([songId, userId])
+  @@index([userId])
+}
+
+model LoopQueue {
+  id        String   @id @default(cuid())
+  bandId    String
+  songId    String
+  createdAt DateTime @default(now())
+
+  band  Band            @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  song  Song            @relation(fields: [songId], references: [id], onDelete: Cascade)
+  items LoopQueueItem[]
+
+  @@unique([bandId, songId])
+  @@index([songId])
+}
+
+model LoopQueueItem {
+  id           String  @id @default(cuid())
+  queueId      String
+  startBar     Int
+  endBar       Int
+  tempoPercent Int     @default(100)
+  repetitions  Int     @default(4)
+  order        Int     @default(0)
+  label        String?
+
+  queue LoopQueue @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@index([queueId])
+}

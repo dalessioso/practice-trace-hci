@@ -1,0 +1,30 @@
+{
+  "name": "practice-trace-studio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Collaborative music practice app: mark hard spots solo, rehearse them as a band.",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c magenta,cyan \"npm -w server run dev\" \"npm -w client run dev\"",
+    "build": "npm -w server run build && npm -w client run build",
+    "db:migrate": "npm -w server run db:migrate",
+    "db:seed": "npm -w server run db:seed",
+    "typecheck": "npm -w server run typecheck && npm -w client run typecheck",
+    "test": "npm -w server run test",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.6.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "prisma@6.19.3": true,
+    "fsevents@2.3.3": true
+  }
+}

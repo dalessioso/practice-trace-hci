@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/* Design tokens (match the hi-fi prototype). */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-music: 'Noto Music', 'Bravura Text', 'Segoe UI Symbol', serif;
+
+  --color-page: #f5f6f8;
+  --color-card: #ffffff;
+  --color-line: #e6e7ec;
+  --color-line-soft: #eff0f3;
+  --color-ink: #1f2033;
+  --color-ink-2: #3b3d52;
+  --color-muted: #6b6e80;
+  --color-subtle: #9a9cab;
+  --color-chip: #f1f2f5;
+
+  --color-brand: #5b4bf5;
+  --color-brand-600: #4b3be0;
+  --color-brand-700: #3f31c4;
+  --color-brand-50: #f0effe;
+  --color-brand-100: #e5e2fd;
+  --color-brand-200: #cfcafb;
+
+  --color-navy: #23253a;
+  --color-navy-2: #34364f;
+
+  --color-guitar: #6c5ce7;
+  --color-guitar-soft: #e7e4fc;
+  --color-bass: #1f9d6c;
+  --color-bass-soft: #dcf3e9;
+  --color-drums: #ee8a2a;
+  --color-drums-soft: #fdebd8;
+  --color-keys: #e0527e;
+  --color-keys-soft: #fbe2ea;
+  --color-other: #64748b;
+  --color-other-soft: #e2e8f0;
+
+  --color-danger: #d93a4a;
+  --color-danger-50: #fdecee;
+  --color-success: #1f9d6c;
+
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.06);
+  --shadow-brand: 0 6px 16px -4px rgb(91 75 245 / 0.45);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply text-[10px] font-bold uppercase tracking-[0.12em] text-muted;
+  }
+  .page-title {
+    @apply text-[32px] leading-[1.15] font-extrabold tracking-[-0.025em] text-ink;
+  }
+  .card {
+    @apply bg-card border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)];
+  }
+  .kbd {
+    @apply inline-flex items-center rounded-[4px] border border-line bg-white px-1.5 py-px text-[9px] font-semibold text-ink-2 shadow-[0_1px_0_var(--color-line)];
+  }
+  .chip {
+    @apply inline-flex items-center rounded-[4px] bg-chip px-2 py-1 text-[10px] font-semibold text-ink-2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
