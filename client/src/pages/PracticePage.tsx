@@ -13,8 +13,10 @@ import { PracticeTimeline } from '@/features/practice/PracticeTimeline';
 import { TraceEditor } from '@/features/practice/TraceEditor';
 import { MyTraces } from '@/features/practice/MyTraces';
 import { SettingsPopover } from '@/features/practice/SettingsPopover';
+import { LoopControls } from '@/features/practice/LoopControls';
 import { PartSheetCard } from '@/features/shared/PartSheetCard';
 import type { Trace } from '@/lib/types';
+import { memberLooks } from '@/lib/members';
 
 /** True when a key event should be left to the focused control. */
 function isTypingTarget(el: EventTarget | null) {
@@ -35,6 +37,7 @@ export function PracticePage() {
 
   const song = songQ.data;
   const instrument = membership?.instrument ?? 'OTHER';
+  const myAlt = band && membership ? memberLooks(band.members).get(membership.userId)?.alt : false;
   const track = useMemo(() => song?.tracks.find((t) => t.instrument === instrument) ?? song?.tracks[0], [song, instrument]);
   const traces = useMemo(() => tracesQ.data ?? [], [tracesQ.data]);
 
@@ -69,7 +72,7 @@ export function PracticePage() {
   if (songQ.error || !song) return <ErrorState error={songQ.error} onRetry={() => songQ.refetch()} />;
 
   const pageRange = pageFor(bar, song.barCount);
-  const markers = traces.map((t) => ({ id: t.id, bar: t.bar, beat: t.beat, instrument, label: `You · bar ${t.bar}, beat ${t.beat}${t.isShared ? '' : ' (private)'}` }));
+  const markers = traces.map((t) => ({ id: t.id, bar: t.bar, beat: t.beat, instrument, alt: myAlt, label: `You · bar ${t.bar}, beat ${t.beat}${t.isShared ? '' : ' (private)'}` }));
 
   return (
     <div className="flex flex-col gap-[23px]">
@@ -89,6 +92,7 @@ export function PracticePage() {
 
       <section className="card px-[24px] pb-[24px] pt-[21px]" aria-label="Song timeline and marking">
         <PracticeTimeline barCount={song.barCount} sections={song.sections} traces={traces} timeSignature={song.timeSignature} />
+        <LoopControls sections={song.sections} barCount={song.barCount} />
         <div className="mt-[18px] flex flex-col items-center">
           <Popover open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
             <PopoverAnchor asChild>
@@ -146,6 +150,7 @@ export function PracticePage() {
         onRetry={() => tracesQ.refetch()}
         sections={song.sections}
         instrument={instrument}
+        alt={myAlt}
       />
     </div>
   );

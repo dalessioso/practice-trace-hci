@@ -167,7 +167,19 @@ export function ArrangementPage() {
   const [label, setLabel] = useState('');
   const [serverError, setServerError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  const [deletingTrack, setDeletingTrack] = useState<{ id: string; name: string; notes: number } | null>(null);
   usePresencePage('arrangement', currentSongId);
+  const deleteTrack = useMutation({
+    mutationFn: (id: string) => api(`/songs/${currentSongId}/tracks/${id}`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      setDeletingTrack(null);
+      setBase(null);
+      setDraft(null);
+      await qc.invalidateQueries({ queryKey: qk.song(currentSongId ?? '') });
+      toast.success('Track deleted');
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
 
   const song = songQ.data;
   const fresh = useMemo(() => (song ? toDraft(song) : null), [song]);
@@ -346,11 +358,14 @@ export function ArrangementPage() {
 
           {/* Tracks */}
           <section className="card" aria-labelledby="tracks-h">
-            <div className="px-5 pb-3 pt-5">
-              <p className="eyebrow text-[9.5px]">Parts</p>
-              <h2 id="tracks-h" className="mt-[3px] text-[18px] font-extrabold tracking-[-0.02em]">
-                Tracks
-              </h2>
+            <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-3 pt-5">
+              <div>
+                <p className="eyebrow text-[9.5px]">Parts</p>
+                <h2 id="tracks-h" className="mt-[3px] text-[18px] font-extrabold tracking-[-0.02em]">
+                  Tracks
+                </h2>
+              </div>
+              <AddTrack songId={song.id} disabled={dirty} />
             </div>
             <ul className="border-t border-line px-5 py-2">
               {draft.tracks.map((t) => {
@@ -379,6 +394,17 @@ export function ArrangementPage() {
                       <button aria-pressed={m.solo} aria-label={`Solo ${t.name}`} onClick={() => engine.setTrackMix(t.id, { solo: !m.solo })} className={cn('h-7 w-7 rounded border text-[10px] font-bold', m.solo ? 'border-brand bg-brand-50 text-brand' : 'border-line text-muted')}>
                         S
                       </button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="text-subtle hover:text-danger"
+                        aria-label={`Delete track ${t.name}`}
+                        disabled={dirty}
+                        title={dirty ? 'Save or discard your changes first' : undefined}
+                        onClick={() => setDeletingTrack({ id: t.id, name: t.name, notes })}
+                      >
+                        <Trash2 size={13} aria-hidden />
+                      </Button>
                     </div>
                   </li>
                 );
@@ -433,7 +459,69 @@ export function ArrangementPage() {
           <SongSettings song={song} />
         </div>
       </div>
+      <ConfirmDialog
+        open={!!deletingTrack}
+        onOpenChange={(o) => !o && setDeletingTrack(null)}
+        title={`Delete “${deletingTrack?.name}”?`}
+        description={`This removes the part and its ${deletingTrack?.notes ?? 0} notes for the whole band. Earlier versions in history still contain it.`}
+        confirmLabel="Delete track"
+        danger
+        busy={deleteTrack.isPending}
+        onConfirm={() => deletingTrack && deleteTrack.mutate(deletingTrack.id)}
+      />
     </div>
+  );
+}
+
+/** Adds an empty part (notes can then be written with Edit notes). */
+function AddTrack({ songId, disabled }: { songId: string; disabled: boolean }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [instrument, setInstrument] = useState<Instrument>('OTHER');
+  const [err, setErr] = useState<string | null>(null);
+  const add = useMutation({
+    mutationFn: () => api(`/songs/${songId}/tracks`, { body: { name: name.trim(), instrument, notes: [] } }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: qk.song(songId) });
+      toast.success(`Added ${name.trim()}`);
+      setOpen(false);
+      setName('');
+    },
+    onError: (e) => setErr(errorMessage(e)),
+  });
+  if (!open)
+    return (
+      <Button size="sm" variant="soft" disabled={disabled} title={disabled ? 'Save or discard your changes first' : undefined} onClick={() => setOpen(true)}>
+        <Plus size={13} aria-hidden /> Add track
+      </Button>
+    );
+  return (
+    <form
+      className="flex flex-wrap items-start gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!name.trim()) return setErr('Name the track');
+        setErr(null);
+        add.mutate();
+      }}
+    >
+      <div>
+        <Input aria-label="New track name" placeholder="e.g. Vocals" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="h-8 w-[150px]" autoFocus aria-invalid={!!err || undefined} />
+        {err && (
+          <p role="alert" className="mt-0.5 text-[10px] font-medium text-danger">
+            {err}
+          </p>
+        )}
+      </div>
+      <InstrumentSelect aria-label="New track instrument" className="h-8 w-[130px]" value={instrument} onChange={setInstrument} />
+      <Button size="sm" type="submit" variant="primary" disabled={add.isPending}>
+        Add
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+        Cancel
+      </Button>
+    </form>
   );
 }
 

@@ -24,6 +24,7 @@ export function MyTraces({
   onRetry,
   sections,
   instrument,
+  alt,
 }: {
   songId: string;
   bandId: string;
@@ -33,6 +34,7 @@ export function MyTraces({
   onRetry: () => void;
   sections: Section[];
   instrument: Instrument;
+  alt?: boolean;
 }) {
   const m = useTraceMutations(songId, bandId);
   const [editing, setEditing] = useState<string | null>(null);
@@ -65,6 +67,7 @@ export function MyTraces({
           )}
           <span className="text-[10px] text-muted">
             {traces.length} {traces.length === 1 ? 'mark' : 'marks'}
+            {traces.length > 0 && ` · ${traces.length - privateCount} shared`}
           </span>
         </div>
       </div>
@@ -89,7 +92,7 @@ export function MyTraces({
               const diff = difficultyLabel(t.difficulty);
               return (
                 <li key={t.id} className="flex min-h-[43px] items-center gap-3 border-b border-line-soft py-1.5 pl-[2px] last:border-0">
-                  <MemberShape instrument={instrument} size={14} />
+                  <MemberShape instrument={instrument} alt={alt} size={14} />
                   <button className="w-[130px] shrink-0 rounded text-left text-[12px] font-bold hover:text-brand" onClick={() => engine.seekToBar(t.bar)} aria-label={`Go to bar ${t.bar}, beat ${t.beat}`}>
                     Bar {t.bar}, beat {t.beat}
                   </button>

@@ -12,7 +12,7 @@ import { MemberShape } from '@/components/music/MemberShape';
 import { PartSheetCard } from '@/features/shared/PartSheetCard';
 import { LoopQueuePanel } from '@/features/rehearsal/LoopQueuePanel';
 import { useBandLoop } from '@/features/rehearsal/useBandLoop';
-import { INSTRUMENT_ORDER, INSTRUMENTS } from '@/lib/members';
+import { INSTRUMENT_ORDER, INSTRUMENTS, memberLooks } from '@/lib/members';
 import { parseRange, sectionAt } from '@/lib/music';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -44,7 +44,7 @@ export function RehearsalDetailPage() {
 
   const selected = tab ?? (instruments.includes(membership?.instrument as Instrument) ? (membership!.instrument as Instrument) : instruments[0]);
   const track = song.tracks.find((t) => t.instrument === selected);
-  const memberOf = (userId: string) => band.members.find((m) => m.userId === userId);
+  const looks = memberLooks(band.members);
   const inRange = (sharedQ.data ?? []).filter((t) => t.bar >= range.start && t.bar <= range.end);
   const memberIds = [...new Set(inRange.map((t) => t.userId))];
   const cluster = clustersQ.data?.find((c) => c.startBar === range.start && c.endBar === range.end);
@@ -54,8 +54,15 @@ export function RehearsalDetailPage() {
   const sectionName = cluster?.sectionName ?? b?.name ?? a?.name ?? 'Custom range';
   const bandSize = band.members.length;
   const markers = inRange.map((t) => {
-    const m = memberOf(t.userId);
-    return { id: t.id, bar: t.bar, beat: t.beat, instrument: (m?.instrument ?? 'OTHER') as Instrument, label: `${t.user.displayName} · bar ${t.bar}, beat ${t.beat}${t.note ? ` — ${t.note}` : ''}` };
+    const look = looks.get(t.userId);
+    return {
+      id: t.id,
+      bar: t.bar,
+      beat: t.beat,
+      instrument: (look?.instrument ?? 'OTHER') as Instrument,
+      alt: look?.alt,
+      label: `${t.user.displayName} · bar ${t.bar}, beat ${t.beat}${t.note ? ` — ${t.note}` : ''}`,
+    };
   });
   const legend = [...band.members].sort((x, y) => INSTRUMENT_ORDER.indexOf(x.instrument) - INSTRUMENT_ORDER.indexOf(y.instrument));
 
@@ -121,7 +128,7 @@ export function RehearsalDetailPage() {
         <ul className="mt-[13px] flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label="Legend">
           {legend.map((m) => (
             <li key={m.id} className="flex items-center gap-[6px] text-[10px] text-ink-2">
-              <MemberShape instrument={m.instrument} size={13} />
+              <MemberShape instrument={m.instrument} alt={looks.get(m.userId)?.alt} size={13} />
               {m.user.displayName} · {INSTRUMENTS[m.instrument].label}
             </li>
           ))}

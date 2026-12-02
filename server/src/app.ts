@@ -8,16 +8,9 @@ import cors from 'cors';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { env } from './lib/env.js';
+import { isAllowedOrigin } from './lib/cors.js';
 import { api } from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
-
-/** CORS origin check shared by Express and Socket.IO. */
-export function isAllowedOrigin(origin: string | undefined) {
-  if (!origin) return true; // same-origin, curl, server-to-server
-  return env.clientOrigins.some((allowed) =>
-    allowed.startsWith('*.') ? origin.endsWith(allowed.slice(1)) : origin === allowed,
-  );
-}
 
 export function createApp() {
   const app = express();

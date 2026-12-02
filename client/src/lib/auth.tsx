@@ -15,6 +15,8 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (displayName: string, email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
   sendMagicLink: (email: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   devSignIn: (userId: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -96,6 +98,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email,
           options: { emailRedirectTo: `${window.location.origin}/songs` },
         });
+        if (error) throw new Error(error.message);
+      },
+      async sendPasswordReset(email) {
+        if (!supabase) throw new Error('Password reset needs Supabase to be configured');
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+        if (error) throw new Error(error.message);
+      },
+      async updatePassword(password) {
+        if (!supabase) throw new Error('Password reset needs Supabase to be configured');
+        const { error } = await supabase.auth.updateUser({ password });
         if (error) throw new Error(error.message);
       },
       async devSignIn(userId) {

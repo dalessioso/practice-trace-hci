@@ -116,4 +116,5 @@ export async function removeMember(
   if (member.userId !== actor.userId && actor.role !== 'OWNER') throw forbidden();
   if (member.role === 'OWNER') throw new HttpError(400, 'The owner cannot leave the band');
   await prisma.bandMember.delete({ where: { id: memberId } });
+  return member;
 }

@@ -16,6 +16,7 @@ export function TransportBar() {
   const queue = useEngine((s) => s.queue);
   const tempo = useEngine((s) => s.tempoPercent);
   const countingIn = useEngine((s) => s.countingIn);
+  const loadingSamples = useEngine((s) => s.loadingSamples);
   const ready = useEngine((s) => s.ready && s.songId === currentSong?.id);
 
   let status = 'Reference recording';
@@ -24,6 +25,7 @@ export function TransportBar() {
     status = `Queue ${queue.index + 1}/${queue.items.length} · bars ${item.startBar}–${item.endBar} · rep ${queue.rep + 1}/${item.repetitions}`;
   } else if (loop) status = `Looping bars ${loop.startBar}–${loop.endBar}`;
   if (countingIn) status = 'Counting in…';
+  if (loadingSamples) status = 'Loading instruments…';
   if (tempo !== 100 && !countingIn) status += ` · ${tempo}%`;
 
   return (

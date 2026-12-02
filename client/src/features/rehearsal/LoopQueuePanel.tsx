@@ -50,7 +50,7 @@ function NumberCell({ value, min, max, step = 1, suffix, label, onCommit }: { va
   );
 }
 
-function Row({ item, songId, active, rep }: { item: QueueItem; songId: string; active: boolean; rep?: number }) {
+function Row({ item, songId, active, rep, barCount }: { item: QueueItem; songId: string; active: boolean; rep?: number; barCount: number }) {
   const m = useQueueMutations(songId);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const onErr = (e: unknown) => toast.error(errorMessage(e));
@@ -63,11 +63,14 @@ function Row({ item, songId, active, rep }: { item: QueueItem; songId: string; a
       <button {...attributes} {...listeners} aria-label={`Reorder bars ${item.startBar}–${item.endBar}. Press space, then arrow keys.`} className="cursor-grab rounded p-1 text-subtle hover:text-ink active:cursor-grabbing">
         <GripVertical size={14} aria-hidden />
       </button>
-      <div className="min-w-[150px] flex-1">
-        <p className="text-[12px] font-bold">
-          Bars {item.startBar}–{item.endBar}
-          {active && <span className="ml-2 rounded bg-brand px-1.5 py-0.5 text-[9.5px] font-bold text-white">Rep {(rep ?? 0) + 1}/{item.repetitions}</span>}
-        </p>
+      <div className="min-w-[180px] flex-1">
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-bold">
+          Bars
+          <NumberCell value={item.startBar} min={1} max={item.endBar} label="Start bar" onCommit={(startBar) => m.update.mutate({ id: item.id, startBar }, { onError: onErr })} />
+          –
+          <NumberCell value={item.endBar} min={item.startBar} max={barCount} label="End bar" onCommit={(endBar) => m.update.mutate({ id: item.id, endBar }, { onError: onErr })} />
+          {active && <span className="ml-1 rounded bg-brand px-1.5 py-0.5 text-[9.5px] font-bold text-white">Rep {(rep ?? 0) + 1}/{item.repetitions}</span>}
+        </div>
         {item.label && <p className="text-[10.5px] text-muted">{item.label}</p>}
       </div>
       <NumberCell value={item.tempoPercent} min={50} max={150} step={5} suffix="% tempo" label="Target tempo percent" onCommit={(tempoPercent) => m.update.mutate({ id: item.id, tempoPercent }, { onError: onErr })} />
@@ -154,7 +157,7 @@ export function LoopQueuePanel({ songId, barCount, defaultRange }: { songId: str
             <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
               <ol className="pt-1" aria-label="Queued loops in play order">
                 {items.map((item) => (
-                  <Row key={item.id} item={item} songId={songId} active={item.id === runningId} rep={run?.rep} />
+                  <Row key={item.id} item={item} songId={songId} active={item.id === runningId} rep={run?.rep} barCount={barCount} />
                 ))}
               </ol>
             </SortableContext>

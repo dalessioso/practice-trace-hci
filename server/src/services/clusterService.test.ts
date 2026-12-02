@@ -33,3 +33,10 @@ test('matches the prototype trouble spots for the demo data', () => {
 test('returns nothing for no traces', () => {
   assert.deepEqual(computeClusters([], 80, sections), []);
 });
+
+test('drops single-member spots when minMembers is 2', () => {
+  const traces = [...t('maya', 2, 3), ...t('maya', 56), ...t('jordan', 57)];
+  const c = computeClusters(traces, 80, sections, 5, 2);
+  assert.equal(c.length, 1);
+  assert.deepEqual([c[0].startBar, c[0].memberCount], [56, 2]);
+});

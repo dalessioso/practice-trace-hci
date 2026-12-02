@@ -66,7 +66,7 @@ function DevSignIn({ next }: { next: string }) {
 }
 
 export function LoginPage() {
-  const { status, mode, signIn, sendMagicLink } = useAuth();
+  const { status, mode, signIn, sendMagicLink, sendPasswordReset } = useAuth();
   const [params] = useSearchParams();
   const next = params.get('next') || '/songs';
   const [email, setEmail] = useState('');
@@ -74,6 +74,7 @@ export function LoginPage() {
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
+  const [sentKind, setSentKind] = useState<'magic' | 'reset'>('magic');
 
   if (status === 'authed') return <Navigate to={next} replace />;
 
@@ -99,6 +100,22 @@ export function LoginPage() {
     setBusy(true);
     try {
       await sendMagicLink(email);
+      setSentKind('magic');
+      setMagicSent(true);
+      setErrors({});
+    } catch (err) {
+      setErrors({ form: errorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onForgot = async () => {
+    if (!EMAIL_RE.test(email)) return setErrors({ email: 'Enter your email and we’ll send a reset link' });
+    setBusy(true);
+    try {
+      await sendPasswordReset(email);
+      setSentKind('reset');
       setMagicSent(true);
       setErrors({});
     } catch (err) {
@@ -118,7 +135,9 @@ export function LoginPage() {
             <Mail size={18} aria-hidden />
           </span>
           <p className="text-[14px] font-bold">Check your inbox</p>
-          <p className="text-[12px] text-muted">We sent a sign-in link to {email}.</p>
+          <p className="text-[12px] text-muted">
+            {sentKind === 'reset' ? `We sent a password reset link to ${email}.` : `We sent a sign-in link to ${email}.`}
+          </p>
           <Button variant="link" onClick={() => setMagicSent(false)}>
             Use a password instead
           </Button>
@@ -131,6 +150,9 @@ export function LoginPage() {
           <Field id="password" label="Password" error={errors.password}>
             <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
+          <button type="button" onClick={onForgot} disabled={busy} className="-mt-2 self-end rounded text-[11px] font-semibold text-brand hover:underline">
+            Forgot password?
+          </button>
           {errors.form && (
             <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-[12px] font-medium text-danger">
               {errors.form}

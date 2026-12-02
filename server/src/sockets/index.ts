@@ -17,7 +17,7 @@ import { Server, type Socket } from 'socket.io';
 import { verifyToken } from '../lib/jwt.js';
 import { ensureUser } from '../middleware/auth.js';
 import { prisma } from '../lib/prisma.js';
-import { isAllowedOrigin } from '../app.js';
+import { isAllowedOrigin } from '../lib/cors.js';
 import { attachRealtime, bandRoom, userRoom } from './realtime.js';
 import { z } from 'zod';
 
@@ -25,6 +25,43 @@ type Presence = { userId: string; displayName: string; instrument: string; page:
 
 /** bandId -> socketId -> presence */
 const presence = new Map<string, Map<string, Presence>>();
+let ioRef: Server | null = null;
+
+function broadcastPresenceFor(bandId: string) {
+  ioRef?.to(bandRoom(bandId)).emit('presence', { bandId, members: presenceList(bandId) });
+}
+
+/** Updates a user's name/instrument in live presence (after a profile or instrument change). */
+export function refreshPresence(userId: string, patch: { displayName?: string; bandId?: string; instrument?: string }) {
+  for (const [bandId, entries] of presence) {
+    if (patch.bandId && bandId !== patch.bandId) continue;
+    let changed = false;
+    for (const entry of entries.values()) {
+      if (entry.userId !== userId) continue;
+      if (patch.displayName) entry.displayName = patch.displayName;
+      if (patch.instrument) entry.instrument = patch.instrument;
+      changed = true;
+    }
+    if (changed) broadcastPresenceFor(bandId);
+  }
+  if (patch.displayName && ioRef) {
+    void ioRef.in(userRoom(userId)).fetchSockets().then((sockets) => {
+      for (const s of sockets) (s.data.user as { displayName: string }).displayName = patch.displayName!;
+    });
+  }
+}
+
+/** Removes a user from a band's live room and presence (after they leave or are removed). */
+export async function removeFromBandRoom(userId: string, bandId: string) {
+  if (!ioRef) return;
+  const sockets = await ioRef.in(userRoom(userId)).fetchSockets();
+  for (const s of sockets) {
+    s.leave(bandRoom(bandId));
+    presence.get(bandId)?.delete(s.id);
+  }
+  ioRef.to(userRoom(userId)).emit('band:removed', { bandId });
+  broadcastPresenceFor(bandId);
+}
 
 function presenceList(bandId: string) {
   const byUser = new Map<string, Presence>();
@@ -45,6 +82,7 @@ export function createSocketServer(http: HttpServer) {
   const io = new Server(http, {
     cors: { origin: (origin, cb) => cb(null, isAllowedOrigin(origin)), credentials: true },
   });
+  ioRef = io;
 
   io.use(async (socket, next) => {
     try {
@@ -94,25 +132,28 @@ export function createSocketServer(http: HttpServer) {
       ack?.({ ok: true });
     });
 
+    const stillInRoom = () => !!currentBand && socket.rooms.has(bandRoom(currentBand));
+
     socket.on('presence:update', (raw) => {
       const parsed = PresenceSchema.safeParse(raw);
-      if (!parsed.success || !currentBand) return;
-      const entry = presence.get(currentBand)?.get(socket.id);
+      if (!parsed.success || !stillInRoom()) return;
+      const bandId = currentBand!;
+      const entry = presence.get(bandId)?.get(socket.id);
       if (!entry) return;
       Object.assign(entry, parsed.data);
-      broadcastPresence(currentBand);
+      broadcastPresence(bandId);
     });
 
     socket.on('loop:start', (raw) => {
       const parsed = LoopSchema.safeParse(raw);
-      if (!parsed.success || !currentBand) return;
-      socket.to(bandRoom(currentBand)).emit('loop:start', { ...parsed.data, actorId: user.id, actorName: user.displayName });
+      if (!parsed.success || !stillInRoom()) return;
+      socket.to(bandRoom(currentBand!)).emit('loop:start', { ...parsed.data, actorId: user.id, actorName: user.displayName });
     });
 
     socket.on('loop:stop', (raw) => {
-      if (!currentBand) return;
+      if (!stillInRoom()) return;
       const songId = typeof raw?.songId === 'string' ? raw.songId : undefined;
-      socket.to(bandRoom(currentBand)).emit('loop:stop', { songId, actorId: user.id, actorName: user.displayName });
+      socket.to(bandRoom(currentBand!)).emit('loop:stop', { songId, actorId: user.id, actorName: user.displayName });
     });
 
     socket.on('disconnect', leaveCurrent);

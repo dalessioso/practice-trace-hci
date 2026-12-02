@@ -79,6 +79,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       inv(qk.band(p.bandId));
     });
     s.on('presence', (p: { members: PresenceMember[] }) => setPresence(p.members));
+    s.on('band:removed', (p: { bandId: string }) => {
+      toast.message('You were removed from a band');
+      inv(qk.me);
+      inv(qk.band(p.bandId));
+      setPresence([]);
+    });
     s.on('loop:start', (p: { songId: string; startBar: number; endBar: number; tempoPercent: number; actorName: string }) => {
       if (p.songId !== songRef.current) {
         toast.message(`${p.actorName} started a band loop on another song`);

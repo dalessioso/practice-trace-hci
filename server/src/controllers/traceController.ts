@@ -4,6 +4,7 @@ import { computeClusters } from '../services/clusterService.js';
 import { listSections } from '../services/partsService.js';
 import { parseTimeSignature } from '../lib/music.js';
 import { toBand, toUser } from '../sockets/realtime.js';
+import { prisma } from '../lib/prisma.js';
 
 const base = (req: Request) => ({ actorId: req.user!.id, bandId: req.song!.bandId, songId: req.song!.id });
 
@@ -59,7 +60,13 @@ export async function shareAll(req: Request, res: Response) {
 
 /** GET /clusters — ranked trouble spots from shared traces. */
 export async function clusters(req: Request, res: Response) {
-  const [shared, sections] = await Promise.all([traces.listShared(req.song!.id), listSections(req.song!.id)]);
+  const [shared, sections, bandSize] = await Promise.all([
+    traces.listShared(req.song!.id),
+    listSections(req.song!.id),
+    prisma.bandMember.count({ where: { bandId: req.song!.bandId } }),
+  ]);
   const limit = Math.min(10, Math.max(1, Number(req.query.limit) || 5));
-  res.json(computeClusters(shared, req.song!.barCount, sections, limit));
+  // In a band, a spot only one person marked isn't a shared trouble spot.
+  const minMembers = bandSize > 1 ? 2 : 1;
+  res.json(computeClusters(shared, req.song!.barCount, sections, limit, minMembers));
 }

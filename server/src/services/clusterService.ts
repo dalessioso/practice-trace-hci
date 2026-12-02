@@ -55,12 +55,14 @@ export function nameCluster(sections: SectionLike[], startBar: number, endBar: n
  * @param barCount bars in the song
  * @param sections song sections (for naming)
  * @param limit max clusters returned
+ * @param minMembers clusters marked by fewer distinct members are dropped
  */
 export function computeClusters(
   traces: TraceLike[],
   barCount: number,
   sections: SectionLike[],
   limit = 5,
+  minMembers = 1,
 ): Cluster[] {
   if (traces.length === 0) return [];
   const windows: Window[] = [];
@@ -78,6 +80,7 @@ export function computeClusters(
 
   for (const best of ranked) {
     if (clusters.length >= limit) break;
+    if (best.members < minMembers) break; // ranked by members, so nothing after qualifies
     if (used.has(best.start)) continue;
 
     let lo = best.start;

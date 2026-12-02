@@ -47,6 +47,8 @@ export type EngineState = {
   leadIn: boolean;
   queue: QueueRun;
   countingIn: boolean;
+  /** True while sampled instruments are still downloading after Play was pressed. */
+  loadingSamples: boolean;
 };
 
 type Voice = { trigger: (note: Note, time: number, durSec: number) => void; dispose: () => void };
@@ -68,9 +70,10 @@ const initial: EngineState = {
   leadIn: false,
   queue: null,
   countingIn: false,
+  loadingSamples: false,
 };
 
-function makeVoice(instrument: Instrument, out: Tone.ToneAudioNode): Voice {
+function makeSynthVoice(instrument: Instrument, out: Tone.ToneAudioNode): Voice {
   switch (instrument) {
     case 'BASS': {
       const synth = new Tone.MonoSynth({
@@ -127,6 +130,104 @@ function makeVoice(instrument: Instrument, out: Tone.ToneAudioNode): Voice {
       };
     }
   }
+}
+
+
+/**
+ * Sampled instruments (loaded once per page and shared by every track).
+ * Piano + drums: Tone.js sample library (Salamander Grand Piano, CC-BY 3.0).
+ * Guitar + bass: nbrosowsky/tonejs-instruments (CC-BY 3.0). See CREDITS.md.
+ */
+type BankKey = 'piano' | 'guitar' | 'bass' | 'drums';
+const BANKS: Record<BankKey, { baseUrl: string; urls: Record<string, string> }> = {
+  piano: {
+    baseUrl: 'https://tonejs.github.io/audio/salamander/',
+    urls: Object.fromEntries(
+      ['A1', 'C2', 'D#2', 'F#2', 'A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6'].map((n) => [n, `${n.replace('#', 's')}.mp3`]),
+    ),
+  },
+  guitar: {
+    baseUrl: 'https://nbrosowsky.github.io/tonejs-instruments/samples/guitar-electric/',
+    urls: Object.fromEntries(
+      ['A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6'].map((n) => [n, `${n.replace('#', 's')}.mp3`]),
+    ),
+  },
+  bass: {
+    baseUrl: 'https://nbrosowsky.github.io/tonejs-instruments/samples/bass-electric/',
+    urls: Object.fromEntries(['A#1', 'C#2', 'E2', 'G2', 'A#2', 'C#3', 'E3', 'G3', 'A#3', 'C#4'].map((n) => [n, `${n.replace('#', 's')}.mp3`])),
+  },
+  drums: {
+    baseUrl: 'https://tonejs.github.io/audio/drum-samples/acoustic-kit/',
+    urls: { kick: 'kick.mp3', snare: 'snare.mp3', hihat: 'hihat.mp3', tom1: 'tom1.mp3' },
+  },
+};
+
+const bankFor = (i: Instrument): BankKey => (i === 'GUITAR' ? 'guitar' : i === 'BASS' ? 'bass' : i === 'DRUMS' ? 'drums' : 'piano');
+
+const bankCache = new Map<BankKey, Promise<Record<string, Tone.ToneAudioBuffer>>>();
+
+/** Downloads a sample bank once; later calls share the same promise. */
+function loadBank(key: BankKey) {
+  let p = bankCache.get(key);
+  if (!p) {
+    const def = BANKS[key];
+    p = new Promise((resolve, reject) => {
+      const buffers = new Tone.ToneAudioBuffers({
+        urls: def.urls,
+        baseUrl: def.baseUrl,
+        onload: () => resolve(Object.fromEntries(Object.keys(def.urls).map((n) => [n, buffers.get(n)]))),
+        onerror: (e) => reject(e),
+      });
+    });
+    p.catch(() => bankCache.delete(key)); // allow a retry on the next load
+    bankCache.set(key, p);
+  }
+  return p;
+}
+
+/** Uses real samples once loaded; plays the synth voice until then (or if loading fails). */
+function makeVoice(instrument: Instrument, out: Tone.ToneAudioNode): Voice {
+  const fallback = makeSynthVoice(instrument, out);
+  let sampled: Voice | null = null;
+  let disposed = false;
+  const key = bankFor(instrument);
+  loadBank(key)
+    .then((buffers) => {
+      if (disposed) return;
+      if (key === 'drums') {
+        const players = new Tone.Players(buffers).connect(out);
+        players.volume.value = -4;
+        sampled = {
+          trigger: (n, t) => {
+            const isKick = n.midi === 35 || n.midi === 36;
+            const isSnare = n.midi === 37 || n.midi === 38 || n.midi === 40;
+            const isTom = [41, 43, 45, 47, 48, 50].includes(n.midi);
+            const isCrash = n.midi === 49 || n.midi === 57;
+            if (isCrash) fallback.trigger(n, t, 1); // keep the noise cymbal for crashes
+            else players.player(isKick ? 'kick' : isSnare ? 'snare' : isTom ? 'tom1' : 'hihat').start(t);
+          },
+          dispose: () => players.dispose(),
+        };
+      } else {
+        const sampler = new Tone.Sampler({ urls: buffers, release: key === 'piano' ? 1.2 : 0.4 }).connect(out);
+        sampler.volume.value = key === 'piano' ? -8 : key === 'bass' ? -4 : -6;
+        sampled = {
+          trigger: (n, t, d) => sampler.triggerAttackRelease(Tone.Frequency(n.midi, 'midi').toFrequency(), d, t, n.velocity),
+          dispose: () => sampler.dispose(),
+        };
+      }
+    })
+    .catch(() => {
+      /* stay on synths */
+    });
+  return {
+    trigger: (n, t, d) => (sampled ?? fallback).trigger(n, t, d),
+    dispose: () => {
+      disposed = true;
+      fallback.dispose();
+      (sampled as Voice | null)?.dispose();
+    },
+  };
 }
 
 class AudioEngine {
@@ -211,6 +312,8 @@ class AudioEngine {
       trackMix[track.id] = (sameSong && this.state.trackMix[track.id]) || { mute: false, solo: false };
     }
 
+    for (const key of new Set(song.tracks.map((t) => bankFor(t.instrument)))) void loadBank(key).catch(() => null);
+
     const durationSec = (song.barCount * qpb * 60) / song.bpm;
     if (!sameSong) {
       this.stopQueue();
@@ -234,7 +337,18 @@ class AudioEngine {
   async play() {
     if (!this.song) return;
     await Tone.start();
-    if (this.state.playing || this.state.countingIn) return;
+    if (this.state.playing || this.state.countingIn || this.state.loadingSamples) return;
+    // First play: give the sampled instruments a moment to download (falls back to synths after 6s).
+    const banks = [...new Set(this.song.tracks.map((t) => bankFor(t.instrument)))];
+    let allLoaded = false;
+    const pending = Promise.all(banks.map((b) => loadBank(b).catch(() => null))).then(() => (allLoaded = true));
+    await new Promise((r) => setTimeout(r, 0));
+    if (!allLoaded) {
+      this.set({ loadingSamples: true });
+      await Promise.race([pending, new Promise((r) => setTimeout(r, 6000))]);
+      this.set({ loadingSamples: false });
+      await new Promise((r) => setTimeout(r, 0)); // let voices swap to samples
+    }
     const transport = this.transport;
     // At song end with no loop, restart from the top.
     if (!this.state.loop && this.state.bar > this.song.barCount) transport.ticks = 0;

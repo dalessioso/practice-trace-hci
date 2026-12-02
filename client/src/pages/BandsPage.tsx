@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { InstrumentSelect } from '@/components/music/InstrumentSelect';
 import { MemberShape } from '@/components/music/MemberShape';
-import { INSTRUMENTS } from '@/lib/members';
+import { INSTRUMENTS, memberLooks } from '@/lib/members';
 import { ApiError, errorMessage } from '@/lib/api';
 import type { Instrument } from '@/lib/types';
 import { LoadingCard, ErrorState } from '@/components/ui/states';
@@ -113,6 +113,7 @@ function CurrentBand() {
   const [removing, setRemoving] = useState<BandMember | null>(null);
   if (!band) return null;
   const isOwner = membership?.role === 'OWNER';
+  const looks = memberLooks(band.members);
   const link = `${window.location.origin}/join/${band.inviteCode}`;
   const copy = async (text: string, what: string) => {
     try {
@@ -183,7 +184,7 @@ function CurrentBand() {
           const canEdit = m.userId === user?.id || isOwner;
           return (
             <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
-              <MemberShape instrument={m.instrument} size={20} />
+              <MemberShape instrument={m.instrument} alt={looks.get(m.userId)?.alt} size={20} />
               <div className="min-w-[140px] flex-1">
                 <p className="flex items-center gap-1.5 text-[13px] font-bold">
                   {m.user.displayName}

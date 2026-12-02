@@ -4,7 +4,7 @@ import { BarTicks } from '@/components/music/BarTicks';
 import { MemberShape } from '@/components/music/MemberShape';
 import { SectionRow } from '@/components/music/SectionRow';
 import { Tooltip } from '@/components/ui/tooltip';
-import { INSTRUMENT_ORDER, INSTRUMENTS, difficultyLabel } from '@/lib/members';
+import { INSTRUMENT_ORDER, INSTRUMENTS, difficultyLabel, memberLooks } from '@/lib/members';
 import { parseTimeSignature } from '@/lib/music';
 import type { BandMember, Section, Trace } from '@/lib/types';
 
@@ -12,6 +12,7 @@ import type { BandMember, Section, Trace } from '@/lib/types';
 export function Swimlanes({ members, traces, sections, barCount, timeSignature }: { members: BandMember[]; traces: Trace[]; sections: Section[]; barCount: number; timeSignature: string }) {
   const bar = useEngine((s) => s.bar);
   const { beatsPerBar } = parseTimeSignature(timeSignature);
+  const looks = memberLooks(members);
   const sorted = [...members].sort((a, b) => INSTRUMENT_ORDER.indexOf(a.instrument) - INSTRUMENT_ORDER.indexOf(b.instrument));
   const x = (b: number, beat: number) => (((b - 1) * beatsPerBar + beat - 0.5) / (barCount * beatsPerBar)) * 100;
 
@@ -27,7 +28,7 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
           return (
             <li key={m.id} className="flex h-[61px] items-center border-b border-line-soft first:border-t">
               <div className="flex w-[96px] shrink-0 items-center gap-[9px] sm:w-[150px]">
-                <MemberShape instrument={m.instrument} size={21} />
+                <MemberShape instrument={m.instrument} alt={looks.get(m.userId)?.alt} size={21} />
                 <div className="leading-tight">
                   <p className="text-[11px] font-bold">{m.user.displayName}</p>
                   <p className="text-[9px] text-muted">{INSTRUMENTS[m.instrument].label}</p>
@@ -47,7 +48,7 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
                         className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm transition-transform hover:scale-125"
                         style={{ left: `clamp(10px, ${x(t.bar, t.beat)}%, calc(100% - 10px))` }}
                       >
-                        <MemberShape instrument={m.instrument} variant="solid" size={15} />
+                        <MemberShape instrument={m.instrument} alt={looks.get(m.userId)?.alt} variant="solid" size={15} />
                       </button>
                     </Tooltip>
                   );

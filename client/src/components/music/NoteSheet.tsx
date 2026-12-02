@@ -9,7 +9,7 @@ import type { Instrument, Note } from '@/lib/types';
 import { MemberShape } from './MemberShape';
 import { cn } from '@/lib/utils';
 
-export type SheetMarker = { id: string; bar: number; beat: number; instrument: Instrument; label: string };
+export type SheetMarker = { id: string; bar: number; beat: number; instrument: Instrument; label: string; alt?: boolean };
 
 type Props = {
   notes: Note[];
@@ -352,7 +352,7 @@ export function NoteSheet({
       {markerPos.map(({ m, stack }) => {
         const cx = beatX(m.bar, (m.beat - 1) * quarterPerBeat) + 6;
         const size = 11;
-        return <MemberShape key={m.id} instrument={m.instrument} variant="solid" size={size} x={cx - size / 2 + stack * 8} y={TOP + 4} title={m.label} />;
+        return <MemberShape key={m.id} instrument={m.instrument} alt={m.alt} variant="solid" size={size} x={cx - size / 2 + stack * 8} y={TOP + 4} title={m.label} />;
       })}
     </svg>
   );

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import * as bands from '../services/bandService.js';
 import { toBand } from '../sockets/realtime.js';
 import { prisma } from '../lib/prisma.js';
+import { refreshPresence, removeFromBandRoom } from '../sockets/index.js';
 
 export async function me(req: Request, res: Response) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
@@ -13,6 +14,7 @@ export async function updateProfile(req: Request, res: Response) {
   const user = await prisma.user.update({ where: { id: req.user!.id }, data: { displayName: req.body.displayName } });
   const myBands = await bands.listBandsForUser(req.user!.id);
   for (const b of myBands) toBand(b.id, 'band:updated', { actorId: user.id, bandId: b.id });
+  refreshPresence(user.id, { displayName: user.displayName });
   res.json(user);
 }
 
@@ -51,12 +53,14 @@ export async function updateMember(req: Request, res: Response) {
     role: req.membership!.role,
   });
   toBand(bandId, 'band:updated', { actorId: req.user!.id, bandId });
+  refreshPresence(m.userId, { bandId, instrument: m.instrument });
   res.json(m);
 }
 
 export async function removeMember(req: Request, res: Response) {
   const bandId = String(req.params.bandId);
-  await bands.removeMember(bandId, String(req.params.memberId), { userId: req.user!.id, role: req.membership!.role });
+  const removed = await bands.removeMember(bandId, String(req.params.memberId), { userId: req.user!.id, role: req.membership!.role });
+  await removeFromBandRoom(removed.userId, bandId);
   toBand(bandId, 'band:updated', { actorId: req.user!.id, bandId });
   res.status(204).end();
 }

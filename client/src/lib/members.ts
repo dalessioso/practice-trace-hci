@@ -1,4 +1,4 @@
-import type { Instrument } from './types';
+import type { BandMember, Instrument } from './types';
 
 /**
  * Fixed member identity: every instrument has a colour AND a shape,
@@ -25,3 +25,18 @@ export const DIFFICULTIES = [
 ] as const;
 
 export const difficultyLabel = (d: string | null) => DIFFICULTIES.find((x) => x.value === d)?.label ?? null;
+
+/**
+ * Per-member look. The first member on an instrument (by join order) gets the plain shape;
+ * anyone after them on the same instrument gets the alt (outlined/dashed) version.
+ */
+export function memberLooks(members: BandMember[]) {
+  const seen = new Map<Instrument, number>();
+  const looks = new Map<string, { instrument: Instrument; alt: boolean; name: string }>();
+  for (const m of members) {
+    const n = seen.get(m.instrument) ?? 0;
+    seen.set(m.instrument, n + 1);
+    looks.set(m.userId, { instrument: m.instrument, alt: n > 0, name: m.user.displayName });
+  }
+  return looks;
+}
