@@ -5,7 +5,7 @@
       "destination": "/api/backend"
     },
     {
-      "source": "/socket.io/:path*",
+      "source": "/socket.io(.*)",
       "destination": "/api/backend"
     },
     {

@@ -40,7 +40,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return;
-    const s = io(API_URL, { auth: { token }, transports: ['websocket', 'polling'] });
+    const s = io(API_URL, { auth: { token }, addTrailingSlash: false, transports: ['websocket', 'polling'] });
     setSocket(s);
     s.on('connect', () => setConnected(true));
     s.on('disconnect', () => setConnected(false));

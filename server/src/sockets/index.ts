@@ -80,6 +80,7 @@ const LoopSchema = z.object({
 
 export function createSocketServer(http: HttpServer) {
   const io = new Server(http, {
+    addTrailingSlash: false,
     cors: { origin: (origin, cb) => cb(null, isAllowedOrigin(origin)), credentials: true },
   });
   ioRef = io;
