@@ -9,6 +9,7 @@ import { pageFor } from '@/lib/music';
 import { errorMessage } from '@/lib/api';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { ErrorState, LoadingCard } from '@/components/ui/states';
+import { PracticeTakes } from '@/features/practice/PracticeTakes';
 import { PracticeTimeline } from '@/features/practice/PracticeTimeline';
 import { TraceEditor } from '@/features/practice/TraceEditor';
 import { MyTraces } from '@/features/practice/MyTraces';
@@ -21,7 +22,7 @@ import { memberLooks } from '@/lib/members';
 /** True when a key event should be left to the focused control. */
 function isTypingTarget(el: EventTarget | null) {
   if (!(el instanceof HTMLElement)) return false;
-  return !!el.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="listbox"], [role="menu"], [data-radix-popper-content-wrapper]');
+  return !!el.closest('button, audio, summary, a, input, textarea, select, [contenteditable="true"], [role="dialog"], [role="listbox"], [role="menu"], [data-radix-popper-content-wrapper]');
 }
 
 export function PracticePage() {
@@ -138,6 +139,8 @@ export function PracticePage() {
           </p>
         </div>
       </section>
+
+      <PracticeTakes key={song.id} song={song} instrument={instrument} bar={bar} onSaved={() => void tracesQ.refetch()} />
 
       <PartSheetCard song={song} track={track} startBar={pageRange.start} endBar={pageRange.end} currentBar={bar} markers={markers} loop={loop} />
 

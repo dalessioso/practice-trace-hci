@@ -1,3 +1,4 @@
+import { StyleSheet } from './pages/StyleSheet';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -102,6 +103,7 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/style-guide" element={<StyleSheet />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />

@@ -1,0 +1,34 @@
+-- CreateTable
+CREATE TABLE "PracticeTake" (
+    "id" TEXT NOT NULL,
+    "traceId" TEXT NOT NULL,
+    "instrument" "Instrument" NOT NULL,
+    "sectionName" TEXT NOT NULL,
+    "durationMs" INTEGER NOT NULL,
+    "mime" TEXT NOT NULL,
+    "audio" BYTEA NOT NULL,
+
+    CONSTRAINT "PracticeTake_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PracticeTake_traceId_key" ON "PracticeTake"("traceId");
+
+-- AddForeignKey
+ALTER TABLE "PracticeTake" ADD CONSTRAINT "PracticeTake_traceId_fkey" FOREIGN KEY ("traceId") REFERENCES "PracticeTrace"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+
+-- All client access goes through the authenticated API.
+ALTER TABLE "User" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Band" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "BandMember" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Song" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Track" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Section" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Cue" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Arrangement" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ArrangementVersion" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "PracticeTrace" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LoopQueue" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LoopQueueItem" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "PracticeTake" ENABLE ROW LEVEL SECURITY;

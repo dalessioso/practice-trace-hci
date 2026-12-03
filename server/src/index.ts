@@ -8,7 +8,7 @@ const app = createApp();
 const http = createServer(app);
 createSocketServer(http);
 
-http.listen(env.PORT, () => {
+http.listen(env.PORT, env.DEV_AUTH ? '127.0.0.1' : '0.0.0.0', () => {
   console.log(`API + Socket.IO listening on :${env.PORT} (dev auth ${env.DEV_AUTH ? 'ON' : 'off'})`);
 });
 

@@ -36,7 +36,16 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
               </div>
               <div className="relative h-[30px] flex-1" aria-label={`${m.user.displayName}: ${mine.length} shared ${mine.length === 1 ? 'trace' : 'traces'}`} role="group">
                 <BarTicks barCount={barCount} className="absolute inset-0 bg-[#f8f8fa]" color="rgb(31 32 51 / 0.08)" />
-                <span aria-hidden className="absolute -inset-y-[15px] w-px bg-ink-2/60" style={{ left: `${((bar - 0.5) / barCount) * 100}%` }} />
+                {sections.map(section => {
+                  const count = mine.filter(t => t.bar >= section.startBar && t.bar <= section.endBar).length;
+                  return <button key={section.startBar} onClick={() => engine.seekToBar(section.startBar)}
+                    aria-label={`${m.user.displayName}, ${section.name}: ${count} shared traces`}
+                    title={`${section.name} · ${count} shared traces`}
+                    className="absolute inset-y-0 border-r border-white/70"
+                    style={{left:x(section.startBar,0.5)+'%', width:((section.endBar-section.startBar+1)/barCount)*100+'%',
+                      background:count ? `color-mix(in srgb, ${INSTRUMENTS[m.instrument].color} ${Math.min(65,12+count*9)}%, transparent)` : undefined}} />;
+                })}
+                <span aria-hidden className="pointer-events-none absolute -inset-y-[15px] w-px bg-ink-2/60" style={{ left: `${((bar - 0.5) / barCount) * 100}%` }} />
                 {mine.map((t) => {
                   const diff = difficultyLabel(t.difficulty);
                   const label = `${m.user.displayName} · bar ${t.bar}, beat ${t.beat}${diff ? ` · ${diff}` : ''}${t.note ? ` — ${t.note}` : ''}`;

@@ -6,6 +6,7 @@
  */
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Instrument, Note } from '@/lib/types';
+import { EngravedNotes } from './EngravedNotes';
 import { MemberShape } from './MemberShape';
 import { cn } from '@/lib/utils';
 
@@ -278,7 +279,8 @@ export function NoteSheet({
         ))}
 
       {/* notes */}
-      {chords.map((chord) => {
+      {!editable && <EngravedNotes chords={chords} instrument={instrument} startBar={startBar} barW={barW} quarters={barQuarters} />}
+      {editable && chords.map((chord) => {
         const first = chord[0].n;
         const cx = beatX(first.bar, first.beat) + 6;
         const ys = chord.map((c) => yFor(c.dispMidi));

@@ -6,14 +6,14 @@
  * If SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set, real Supabase Auth accounts are
  * created (or reused) for the four members with password DEMO_PASSWORD, so the deployed
  * app can be signed into as any of them. Otherwise fixed UUIDs are used (local DEV_AUTH).
- * Re-running the seed resets the demo band's data.
+ * An existing demo band is preserved.
  */
 import { PrismaClient, type Instrument, type Prisma } from '@prisma/client';
 import { createClient } from '@supabase/supabase-js';
 import { durationFor, generateDemoPart } from '../src/lib/music.js';
 
 const prisma = new PrismaClient();
-const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'papersuns-demo';
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
 
 const MEMBERS: { key: string; name: string; instrument: Instrument; uuid: string }[] = [
   { key: 'maya', name: 'Maya', instrument: 'GUITAR', uuid: '00000000-0000-4000-8000-000000000001' },
@@ -80,10 +80,12 @@ async function resolveUserIds(): Promise<Record<string, string>> {
   const ids: Record<string, string> = {};
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if ((url || key || process.env.NODE_ENV === 'production') && (!url || !key)) throw Error('Hosted seeding needs both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
   if (!url || !key) {
     for (const m of MEMBERS) ids[m.key] = m.uuid;
     return ids;
   }
+  if (!DEMO_PASSWORD || DEMO_PASSWORD.length < 12) throw Error('Set DEMO_PASSWORD to a unique password of 12 or more characters before seeding hosted accounts.');
   const admin = createClient(url, key, { auth: { persistSession: false } });
   const { data: existing } = await admin.auth.admin.listUsers({ perPage: 1000 });
   for (const m of MEMBERS) {
@@ -102,7 +104,7 @@ async function resolveUserIds(): Promise<Record<string, string>> {
     if (error || !data.user) throw new Error(`Could not create ${email}: ${error?.message}`);
     ids[m.key] = data.user.id;
   }
-  console.log(`Supabase demo accounts ready (password: ${DEMO_PASSWORD})`);
+  console.log('Demo accounts ready.');
   return ids;
 }
 
@@ -145,6 +147,7 @@ async function createSong(
 }
 
 async function main() {
+  if (await prisma.band.findUnique({where:{inviteCode:'PAPER5'}})) { console.log('Demo band already exists.'); return; }
   const ids = await resolveUserIds();
 
   for (const m of MEMBERS) {
@@ -155,7 +158,7 @@ async function main() {
     });
   }
 
-  await prisma.band.deleteMany({ where: { inviteCode: 'PAPER5' } });
+
   const band = await prisma.band.create({
     data: {
       name: 'The Paper Suns',

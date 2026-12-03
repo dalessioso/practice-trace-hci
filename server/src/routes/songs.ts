@@ -23,6 +23,7 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
+import { takesRouter } from './takes.js';
 import * as songs from '../controllers/songController.js';
 import * as parts from '../controllers/partsController.js';
 import * as arr from '../controllers/arrangementController.js';
@@ -52,6 +53,8 @@ import {
 export const songsRouter = Router({ mergeParams: true });
 
 songsRouter.use('/:songId', validate({ params: SongParams.passthrough() }), requireSongMember);
+
+songsRouter.use('/:songId/takes', takesRouter);
 
 const child = { params: SongChildParams };
 

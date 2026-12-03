@@ -40,6 +40,7 @@ model User {
   createdAt   DateTime @default(now())
 
   memberships BandMember[]
+  takes       PracticeTake[]
   traces      PracticeTrace[]
   cues        Cue[]
   versions    ArrangementVersion[]
@@ -89,6 +90,7 @@ model Song {
   sections    Section[]
   cues        Cue[]
   arrangement Arrangement?
+  takes       PracticeTake[]
   traces      PracticeTrace[]
   queues      LoopQueue[]
 
@@ -163,6 +165,23 @@ model ArrangementVersion {
 
   @@index([arrangementId])
   @@index([authorId])
+}
+
+model PracticeTake {
+  id          String     @id @default(cuid())
+  songId      String
+  userId      String
+  bar         Int
+  createdAt   DateTime   @default(now())
+  song        Song       @relation(fields: [songId], references: [id], onDelete: Cascade)
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instrument  Instrument
+  sectionName String
+  durationMs  Int
+  mime        String
+  audio       Bytes
+
+  @@index([songId, userId])
 }
 
 model PracticeTrace {

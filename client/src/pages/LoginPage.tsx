@@ -28,7 +28,7 @@ function DevSignIn({ next }: { next: string }) {
   return (
     <div>
       <p className="mb-3 text-[12px] text-muted">
-        Supabase isn’t configured, so this local build uses demo accounts. Open a second browser and pick another member to test real-time sync.
+        Choose a musician to open the demo. To rehearse together, open another browser and choose a bandmate.
       </p>
       <ul className="flex flex-col gap-2">
         {users.data!.map((u) => (

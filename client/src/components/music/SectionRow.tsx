@@ -1,4 +1,5 @@
 import type { Section } from '@/lib/types';
+import { useEngine } from '@/audio/useEngine';
 import { cn } from '@/lib/utils';
 
 /**
@@ -6,6 +7,7 @@ import { cn } from '@/lib/utils';
  * `inline` renders name and range on one line (Rehearsal), otherwise stacked (Practice).
  */
 export function SectionRow({ sections, barCount, inline, className, onSelect }: { sections: Section[]; barCount: number; inline?: boolean; className?: string; onSelect?: (s: Section) => void }) {
+  const currentBar = useEngine(s => s.bar);
   if (!sections.length) {
     return <div className={cn('rounded-md bg-chip px-2 py-1.5 text-[10px] text-muted', className)}>No sections yet — add them in the arrangement editor.</div>;
   }
@@ -23,6 +25,7 @@ export function SectionRow({ sections, barCount, inline, className, onSelect }: 
               'absolute top-0 h-full overflow-hidden rounded-t-[4px] bg-chip text-left',
               inline ? 'flex items-center gap-1 rounded-[4px] px-1.5' : 'px-[9px] pt-[6px]',
               onSelect && 'hover:bg-brand-50',
+              currentBar >= s.startBar && currentBar <= s.endBar && 'bg-brand-100 border-b-2 border-brand',
             )}
             style={{ left: `calc(${left}% + 1.5px)`, width: `calc(${width}% - 3px)` }}
           >

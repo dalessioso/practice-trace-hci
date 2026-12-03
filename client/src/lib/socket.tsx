@@ -50,6 +50,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     const onTrace = (p: Payload) => {
       if (!p.songId) return;
       inv(['traces', p.songId]);
+      inv(['takes', p.songId]);
       inv(qk.clusters(p.songId));
       inv(qk.songs(p.bandId));
     };

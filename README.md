@@ -1,72 +1,24 @@
-# Practice Trace Studio: CIS 1962 Final Project
+# Practice Trace · CIS 4120/5120
 
-## 1. Group Members
+Choose a passage in a song, practice it alone, and share the bars your band should rehearse together. This edition builds on [Ansh Gosain and Dhruv Darbha’s Practice Trace Studio](https://github.com/gosainansh8/practice-trace-studio). The original commits and sample credits are preserved. The HCI integration was developed with OpenAI Codex.
 
-Ansh Gosain, Dhruv Darbha
+## Class demo
 
-## 2. Project Pitch
+1. Open Practice as Maya. Choose a section of *Cold Morning*. Click a measure in the VexFlow score and use **Loop** to rehearse the selected passage.
+2. Click **Record take**, allow microphone access, play for at least ten seconds, then stop. Replay the preview and select **Save take and mark bar**. The take is labeled with the instrument and section where recording started.
+3. Share its marker under **My traces**. In **Band rehearsal**, find the instrument row and section. Section shading and trace counts update as members share marks. The audio itself stays private to its musician.
+4. Sign in as Maya in another browser, choose the same song and open **My recordings** to play the saved take. Data lives in PostgreSQL behind the authenticated API.
+5. Open **/style-guide** for the Hello World and Hello Styles requirements.
 
-Practice Trace Studio is a collaborative music practice app that helps musicians make the most of their individual practice time and band rehearsals. Rather than spending rehearsal time figuring out which parts of a song everyone is struggling with, musicians can mark difficult sections as they practice on their own and share that feedback with the rest of the band.
+## Hosting
 
-The app includes a song library and arrangement editor where users can organize songs, edit instrument parts, and add rehearsal cues. Users import songs as MIDI files, which we parse into per-instrument tracks with measure boundaries so each part can be played, looped, and muted independently. During solo practice, musicians can loop specific measures, slow down or speed up playback, and isolate individual instruments to focus on their own parts. They can also mark sections they find challenging without having to stop playing. These markers, called “practice traces,” can be labeled with the type of difficulty, such as timing, notes, entrances, or transitions, and include additional notes. Each trace stays private until the musician decides to share it with the band.
+Use a dedicated team Supabase project. Render runs the Express API and Socket.IO. Vercel serves the React client. Only the two public Supabase variables and API URL belong in the frontend.
 
-When the band comes together to rehearse, everyone’s shared traces appear on a combined timeline, making it easy to see which sections need the most attention. From there, members can build a loop queue that organizes the passages they want to work on, along with their preferred tempos and number of repetitions. The app will also include version history so users can save and return to earlier arrangements.
+- Render: create a service from the repository blueprint. Set DATABASE_URL to the Supabase transaction pooler URL with pgbouncer=true and DIRECT_URL to the session pooler URL. Set SUPABASE_URL and CLIENT_ORIGIN (exact Vercel origin). Use JWT signing keys with JWKS or set the legacy JWT secret only for an HS256 project. Leave DEV_AUTH false.
+- For MIDI uploads and optional demo-account seeding, put SUPABASE_SERVICE_ROLE_KEY in Render and create a private storage bucket named midi. Practice recordings use the PracticeTake database table, with the same authentication and song membership checks as traces.
+- Vercel: import this repo, choose Vite and the client root, set VITE_API_URL to the Render origin, and set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (public client key). Add the Vercel origin to the Supabase Auth URL configuration. Build after setting the variables.
+- To populate a fresh hosted project, set a unique DEMO_PASSWORD in the backend environment and run npm run db:seed from the repository root after migrations. The seed preserves an existing demo band. Sign in as maya@papersuns.demo using that password. For class, use sample data.
 
-One of the main technical goals of the project is to support real-time collaboration, so band members can work on arrangements, share practice traces, and adjust rehearsal plans together without needing to refresh the page. Ultimately, Practice Trace Studio aims to bridge the gap between practicing alone and rehearsing as a group, helping musicians spend less time figuring out what needs work and more time actually improving.
+## Local development
 
-## 3. Tech Stack and Deployment
-
-**Frontend:**
-
-- React with Vite for building the application.
-- Tailwind CSS and shadcn/ui for styling and reusable UI components.
-- React Router for navigation between songs, solo practice, and band rehearsal views.
-- Tone.js for musical playback, tempo adjustment, instrument synchronization, and looping.
-
-**Backend:**
-
-- Node.js and Express.js for backend APIs and application logic.
-- Socket.IO for real-time synchronization between multiple users.
-- PostgreSQL for storing users, bands, songs, arrangements, practice traces, and rehearsal queues.
-- Prisma ORM for database interactions.
-- Supabase for authentication and database hosting. The Express API and Socket.IO server verify Supabase JWTs on every request and connection, and enforce band membership before returning or modifying shared data.
-
-**Deployment:**
-
-- Vercel for hosting the React frontend.
-- Render for hosting the Express and Socket.IO backend.
-- Supabase for the hosted PostgreSQL database and authentication.
-
-## 4. Milestone Goals
-
-**November 19, Milestone Check-In:**
-
-- Set up the Express backend, PostgreSQL database, and Prisma schema.
-- Implement CRUD API endpoints for songs, arrangements, practice traces, and rehearsal queues.
-- Implement private and shared practice trace functionality.
-- Set up a basic Socket.IO server with a room for each band.
-- Connect our frontend prototype to the backend and demonstrate persistent data storage.
-
-**December 3, Project Presentation:**
-
-- Complete the song library and basic arrangement editor.
-- Implement solo practice functionality, including playback, tempo adjustment, and looping.
-- Complete the practice trace interface with difficulty categories and notes.
-- Build the collaborative rehearsal timeline and loop queue.
-- Demonstrate multiple users simultaneously editing and viewing the same band workspace.
-
-**December 10, Final Submission:**
-
-- Implement arrangement version history and restoration.
-- Refine real-time synchronization, authentication, and error handling.
-- Polish the UI/UX and ensure responsiveness and accessibility.
-- Test the application with multiple users and deploy the completed full-stack application.
-- Submit the final GitHub repository and deployed application URL.
-
-## 5. New Technologies and Extra Credit
-
-**We plan to incorporate three technologies that extend beyond the course's core material:**
-
-1. **Socket.IO:** Implement real-time multi-user collaboration, allowing musicians to simultaneously edit shared arrangements, add practice traces, and update rehearsal queues. This extends beyond a basic chat application by synchronizing interactive musical data across users.
-2. **Prisma ORM:** Manage the relationships between musicians, bands, songs, arrangements, practice traces, and version history through a structured relational database.
-3. **Tone.js:** Build an interactive music playback system supporting multiple instrument parts, tempo adjustments, measure-based looping, and synchronized playback.
+Requires Node 22.12+ or 24 and PostgreSQL. Install with npm ci. Set server/.env using server/.env.example. For a local demo, use a dedicated local database, DEV_AUTH=true and a random local signing secret. Leave Supabase variables empty. Set VITE_API_URL in client/.env.local to the local server origin. From server run npx prisma migrate deploy and npx prisma generate, then from the root run npm run db:seed and npm run dev. The sample sign-in buttons are available only in local development. npm run build builds both workspaces. npm test runs the existing API and music clustering checks.

@@ -19,3 +19,4 @@ coverage/
 # OS / editor / logs
 .DS_Store
 *.log
+/.local/
