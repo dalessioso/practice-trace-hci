@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Pencil, Trash2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { MemberShape } from '@/components/music/MemberShape';
@@ -40,11 +41,12 @@ export function MyTraces({
   const [editing, setEditing] = useState<string | null>(null);
   const privateCount = traces.filter((t) => !t.isShared).length;
 
+  const newestFirst = useMemo(() => [...traces].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [traces]);
+
   return (
     <section className="card" aria-labelledby="my-traces">
-      <div className="flex items-end justify-between gap-3 px-5 pb-[11px] pt-[20px]">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-[11px] pt-[20px]">
         <div>
-          <p className="eyebrow text-[9.5px]">Private to you</p>
           <h2 id="my-traces" className="mt-[3px] text-[18px] font-extrabold tracking-[-0.02em]">
             My traces
           </h2>
@@ -83,26 +85,27 @@ export function MyTraces({
           <ErrorState error={error} onRetry={onRetry} className="border-0 shadow-none" />
         ) : traces.length === 0 ? (
           <div className="border-t border-line">
-            <EmptyState icon={<Flag size={17} aria-hidden />} title="No traces yet" body="Press Space or M while you play along to drop a trace on the bar you stumbled on. They stay private until you share them." />
+            <EmptyState icon={<Flag size={17} aria-hidden />} title="No traces yet" body="Mark a bar above. Your newest note will appear here, ready to share with the band." />
           </div>
         ) : (
           <ul className="border-t border-line">
-            {traces.map((t) => {
+            {newestFirst.map((t) => {
               const section = sectionAt(sections, t.bar);
               const diff = difficultyLabel(t.difficulty);
               return (
-                <li key={t.id} className="flex min-h-[43px] items-center gap-3 border-b border-line-soft py-1.5 pl-[2px] last:border-0">
-                  <MemberShape instrument={instrument} alt={alt} size={14} />
-                  <button className="w-[130px] shrink-0 rounded text-left text-[12px] font-bold hover:text-brand" onClick={() => engine.seekToBar(t.bar)} aria-label={`Go to bar ${t.bar}, beat ${t.beat}`}>
-                    Bar {t.bar}, beat {t.beat}
-                  </button>
-                  <span className="w-[110px] shrink-0 truncate text-[11px] text-muted">{section?.name ?? '—'}</span>
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    {diff && <span className="chip shrink-0 bg-brand-50 text-brand-700">{diff}</span>}
-                    {t.note && <span className="truncate text-[11px] text-ink-2">{t.note}</span>}
-                  </span>
-                  <label className="flex shrink-0 items-center gap-2 text-[10.5px] font-semibold text-muted">
-                    <span className="hidden w-[42px] text-right sm:inline">{t.isShared ? 'Shared' : 'Private'}</span>
+                <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-soft py-3 last:border-0">
+                  <div className="min-w-0 grow basis-[220px]">
+                    <button className="inline-flex items-center gap-2 rounded text-left text-xs font-bold hover:text-brand" onClick={() => engine.seekToBar(t.bar)} aria-label={`Go to bar ${t.bar}, beat ${t.beat}`}>
+                      <MemberShape instrument={instrument} alt={alt} size={13} />
+                      {section?.name && section.name + ' · '}Bar {t.bar}, beat {t.beat}
+                    </button>
+                    {t.note && <p className="mt-1 break-words text-[13px] text-ink">{t.note}</p>}
+                    {diff && <span className="chip mt-1 bg-brand-50 text-brand-700">{diff}</span>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                  {t.isShared && <Link to={`/songs/${songId}/rehearsal/${t.bar}-${t.bar}`} className="rounded px-1 text-xs font-semibold text-brand hover:underline">View in rehearsal</Link>}
+                  <label className="flex items-center gap-2 text-xs font-semibold text-ink-2">
+                    <span>{t.isShared ? 'Shared' : 'Share with band'}</span>
                     <Switch
                       checked={t.isShared}
                       aria-label={`Share bar ${t.bar} beat ${t.beat} with the band`}
@@ -148,6 +151,7 @@ export function MyTraces({
                   >
                     <Trash2 size={14} aria-hidden />
                   </Button>
+                  </div>
                 </li>
               );
             })}

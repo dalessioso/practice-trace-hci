@@ -75,7 +75,7 @@ export function RehearsalDetailPage() {
           </Link>
           <p className="eyebrow mt-[13px]">Rehearsal detail · {sectionName}</p>
           <h1 className="page-title mt-[3px]">
-            Bars {range.start}–{range.end}
+            {range.start === range.end ? `Bar ${range.start}` : `Bars ${range.start}–${range.end}`}
           </h1>
           <p className="mt-[8px] text-[12.5px] text-muted">
             {memberIds.length === 0
@@ -101,6 +101,20 @@ export function RehearsalDetailPage() {
           </Button>
         </div>
       </div>
+
+      {inRange.length > 0 && (
+        <section className="card px-5 py-4" aria-labelledby="shared-notes">
+          <h2 id="shared-notes" className="text-base font-bold">Shared practice traces</h2>
+          <ul className="mt-2 divide-y divide-line-soft">
+            {inRange.map(t => (
+              <li key={t.id} className="py-2">
+                <p className="text-xs font-semibold text-ink-2">{t.user.displayName} · Bar {t.bar}, beat {t.beat}</p>
+                <p className="mt-1 break-words text-sm">{t.note || 'Marked for rehearsal'}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div role="tablist" aria-label="Instrument part" className="flex flex-wrap gap-[8px]">
         {instruments.map((i) => {

@@ -11,6 +11,7 @@ import { Swimlanes } from '@/features/rehearsal/Swimlanes';
 import { LoopQueuePanel } from '@/features/rehearsal/LoopQueuePanel';
 import { errorMessage } from '@/lib/api';
 import { pad2 } from '@/lib/utils';
+import { sectionAt } from '@/lib/music';
 import type { Cluster } from '@/lib/types';
 
 const describe = (c: Cluster, bandSize: number) =>
@@ -43,7 +44,7 @@ export function RehearsalPage() {
       <div>
         <p className="eyebrow">Band view · {song.title}</p>
         <h1 className="page-title mt-[5px]">Rehearsal</h1>
-        <p className="mt-[8px] text-[12.5px] text-muted">See where the band struggled, then choose what to loop first.</p>
+        <p className="mt-[8px] text-[12.5px] text-muted">Read the traces your bandmates shared, then loop a passage together.</p>
       </div>
 
       <section className="card px-5 pb-5 pt-5" aria-label="Combined timeline">
@@ -65,7 +66,7 @@ export function RehearsalPage() {
               </p>
             </div>
             <Link to={detailPath(top)} className="rounded text-[11px] font-bold text-brand hover:underline">
-              Open top cluster →
+              Rehearse these bars →
             </Link>
           </div>
         ) : (
@@ -87,6 +88,21 @@ export function RehearsalPage() {
             <Swimlanes members={band.members} traces={traces} sections={song.sections} barCount={song.barCount} timeSignature={song.timeSignature} />
           )}
         </div>
+        {traces.length > 0 && (
+          <details className="mt-3 border-t border-line pt-3">
+            <summary className="cursor-pointer text-sm font-semibold">Read shared traces ({traces.length})</summary>
+            <ul className="mt-2 max-h-64 divide-y divide-line-soft overflow-auto">
+              {[...traces].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(t => (
+                <li key={t.id}>
+                  <Link to={`/songs/${song.id}/rehearsal/${t.bar}-${t.bar}`} className="block rounded-md px-1 py-2 hover:bg-brand-50">
+                    <span className="text-xs font-semibold text-brand-700">{t.user.displayName} · {sectionAt(song.sections, t.bar)?.name && sectionAt(song.sections, t.bar)?.name + ' · '}Bar {t.bar}, beat {t.beat}</span>
+                    <span className="mt-0.5 block break-words text-sm">{t.note || 'Marked for rehearsal'}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
 
       <section className="card" aria-labelledby="trouble-spots">
