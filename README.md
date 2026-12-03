@@ -4,6 +4,8 @@ Choose a passage in a song, practice it alone, and share the bars your band shou
 
 ## Class demo
 
+Open [the hosted practice room](https://practice-trace-hci.vercel.app/practice) and sign in with a class demo account.
+
 1. Open Practice as Maya. Choose a section of *Cold Morning*. Click a measure in the VexFlow score and use **Loop** to rehearse the selected passage.
 2. Click **Record take**, allow microphone access, play for at least ten seconds, then stop. Replay the preview and select **Save take and mark bar**. The take is labeled with the instrument and section where recording started.
 3. Share its marker under **My traces**. In **Band rehearsal**, find the instrument row and section. Section shading and trace counts update as members share marks. The audio itself stays private to its musician.
@@ -12,7 +14,7 @@ Choose a passage in a song, practice it alone, and share the bars your band shou
 
 ## Hosting
 
-Use a dedicated team Supabase project. Render runs the Express API and Socket.IO. Vercel serves the React client. Only the two public Supabase variables and API URL belong in the frontend.
+Supabase stores the songs, musicians, and takes. Vercel serves the React client. The API can run in the same Vercel project or as a Render web service. For a single Vercel project, set VITE_API_URL and CLIENT_ORIGIN to the public Vercel origin, and configure the database and Supabase server credentials as production environment variables. Only the public Supabase URL, publishable key, and API origin use the VITE_ prefix.
 
 - Render: create a service from the repository blueprint. Set DATABASE_URL to the Supabase transaction pooler URL with pgbouncer=true and DIRECT_URL to the session pooler URL. Set SUPABASE_URL and CLIENT_ORIGIN (exact Vercel origin). Use JWT signing keys with JWKS or set the legacy JWT secret only for an HS256 project. Leave DEV_AUTH false.
 - For MIDI uploads and optional demo-account seeding, put SUPABASE_SERVICE_ROLE_KEY in Render and create a private storage bucket named midi. Practice recordings use the PracticeTake database table, with the same authentication and song membership checks as traces.
