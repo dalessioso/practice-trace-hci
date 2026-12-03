@@ -10,6 +10,7 @@ import { AppStateProvider, useAppState } from './lib/appState';
 import { SocketProvider } from './lib/socket';
 import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
+import { ConfirmationPage } from './pages/ConfirmationPage';
 import { SignupPage } from './pages/SignupPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SongsPage } from './pages/SongsPage';
@@ -105,6 +106,7 @@ export function App() {
       <Routes>
         <Route path="/style-guide" element={<StyleSheet />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/confirm-email" element={<ConfirmationPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route

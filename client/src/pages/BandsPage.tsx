@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Copy, RefreshCw, Link2, Crown } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppState } from '@/lib/appState';
@@ -35,7 +35,7 @@ function CreateBandCard() {
         onSuccess: (band) => {
           setCurrentBand(band.id);
           toast.success(`Created ${band.name}`);
-          navigate('/songs');
+          navigate('/bands', { replace: true });
         },
         onError: (err) => setError(err instanceof ApiError ? (err.fieldErrors().name ?? err.message) : errorMessage(err)),
       },
@@ -43,13 +43,13 @@ function CreateBandCard() {
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="card flex flex-col gap-4 p-5">
+    <form aria-label="Create a band" onSubmit={onSubmit} noValidate className="card flex flex-col gap-4 p-5">
       <div>
-        <p className="eyebrow">Start fresh</p>
         <h2 className="mt-1 text-[17px] font-extrabold tracking-[-0.02em]">Create a band</h2>
+        <p className="mt-1 text-sm text-muted">Name your band and choose your instrument. You’ll get a link to invite the other musicians.</p>
       </div>
       <Field id="band-name" label="Band name" error={error}>
-        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="The Paper Suns" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Your band’s name" />
       </Field>
       <Field id="band-instrument" label="Your instrument">
         <InstrumentSelect value={instrument} onChange={setInstrument} />
@@ -79,7 +79,7 @@ function JoinBandCard({ initialCode = '' }: { initialCode?: string }) {
         onSuccess: (band) => {
           setCurrentBand(band.id);
           toast.success(`Joined ${band.name}`);
-          navigate('/songs');
+          navigate('/bands', { replace: true });
         },
         onError: (err) => setError(errorMessage(err)),
       },
@@ -87,13 +87,13 @@ function JoinBandCard({ initialCode = '' }: { initialCode?: string }) {
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="card flex flex-col gap-4 p-5">
+    <form aria-label="Join a band" onSubmit={onSubmit} noValidate className="card flex flex-col gap-4 p-5">
       <div>
-        <p className="eyebrow">Got an invite?</p>
         <h2 className="mt-1 text-[17px] font-extrabold tracking-[-0.02em]">Join a band</h2>
+        <p className="mt-1 text-sm text-muted">{initialCode ? 'Your invite code is filled in. Choose your instrument to join.' : 'Use the code your bandmate shared and choose the part you play.'}</p>
       </div>
       <Field id="invite-code" label="Invite code" error={error}>
-        <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={16} placeholder="PAPER5" className="font-mono tracking-[0.15em]" />
+        <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={16} placeholder="Enter invite code" className="font-mono tracking-[0.15em]" />
       </Field>
       <Field id="join-instrument" label="Your instrument">
         <InstrumentSelect value={instrument} onChange={setInstrument} />
@@ -125,7 +125,7 @@ function CurrentBand() {
   };
 
   return (
-    <section className="card p-5" aria-labelledby="current-band">
+    <section className="card p-5" aria-label="Current band">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Current band</p>
@@ -141,7 +141,7 @@ function CurrentBand() {
               <label htmlFor="rename-band" className="sr-only">
                 Band name
               </label>
-              <Input id="rename-band" value={bandName} onChange={(e) => setBandName(e.target.value)} className="h-9 w-[240px] text-[17px] font-extrabold" maxLength={80} />
+              <Input id="rename-band" value={bandName} onChange={(e) => setBandName(e.target.value)} className="h-9 w-full max-w-[240px] text-[17px] font-extrabold" maxLength={80} />
               {bandName !== band.name && (
                 <Button type="submit" size="sm" variant="soft" disabled={rename.isPending}>
                   Save
@@ -178,7 +178,8 @@ function CurrentBand() {
         </div>
       </div>
 
-      <h3 className="mt-6 text-[12px] font-bold">Members</h3>
+      <p className="mt-4 text-sm text-muted">Send the invite link to a bandmate. After signing in, they can choose their instrument and join this roster.</p>
+      <h3 className="mt-6 text-[14px] font-bold">Members ({band.members.length})</h3>
       <ul className="mt-2 divide-y divide-line-soft">
         {band.members.map((m) => {
           const canEdit = m.userId === user?.id || isOwner;
@@ -214,6 +215,7 @@ function CurrentBand() {
           );
         })}
       </ul>
+      <Button asChild variant="primary" className="mt-4"><Link to="/songs">Open band songs</Link></Button>
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
@@ -247,34 +249,26 @@ function CurrentBand() {
 }
 
 export function BandsPage() {
-  const { bands, meLoading, meError, refetchMe } = useAppState();
+  const { band, bands, meLoading, meError, refetchMe } = useAppState();
   const [params] = useSearchParams();
   usePresencePage('bands');
   if (meLoading) return <LoadingCard label="Loading bands" />;
   if (meError) return <ErrorState error={meError} onRetry={refetchMe} />;
   const onboarding = bands.length === 0;
+  const code = params.get('code')?.trim().toUpperCase() ?? '';
+  const choosing = onboarding || params.get('new') === '1' || !!code;
   return (
     <div className="max-w-[920px]">
-      <p className="eyebrow">{onboarding ? 'Welcome' : 'Your band'}</p>
-      <h1 className="page-title mt-[5px]">{onboarding ? 'Start or join a band' : 'Band settings'}</h1>
-      <p className="mt-2 text-[13px] text-muted">
-        {onboarding ? 'Practice Trace is built around a band: your traces, rehearsals and loop queue are shared with them.' : 'Invite bandmates and set who plays what. Your instrument sets your shape and colour.'}
-      </p>
-      {!onboarding && (
+      <h1 className="page-title">{choosing ? (code ? 'Join your band' : 'Start or join a band') : 'Your band'}</h1>
+      {choosing ? (
+        <div className={code ? 'mt-6 max-w-md' : 'mt-6 grid gap-5 md:grid-cols-2'}>
+          {!code && <CreateBandCard />}
+          <JoinBandCard key={code} initialCode={code} />
+        </div>
+      ) : (
         <div className="mt-6">
-          <CurrentBand />
-        </div>
-      )}
-      {(onboarding || params.get('new')) && (
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
-          <CreateBandCard />
-          <JoinBandCard initialCode={params.get('code') ?? ''} />
-        </div>
-      )}
-      {!onboarding && !params.get('new') && (
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
-          <CreateBandCard />
-          <JoinBandCard />
+          <CurrentBand key={band?.id} />
+          <Link to="/bands?new=1" className="mt-4 inline-block text-sm font-semibold text-brand">Create or join another band</Link>
         </div>
       )}
     </div>

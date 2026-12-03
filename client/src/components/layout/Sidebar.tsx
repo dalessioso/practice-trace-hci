@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Layers, Menu, Play, SquareMenu, Users } from 'lucide-react';
+import { ContactRound, Layers, Menu, Play, SquareMenu, Users } from 'lucide-react';
 import { useAppState } from '@/lib/appState';
 import { cn } from '@/lib/utils';
 import { MemberShape } from '../music/MemberShape';
@@ -11,6 +11,7 @@ function useNavItems() {
   const { currentSongId } = useAppState();
   const songPath = (p: string) => (currentSongId ? `/songs/${currentSongId}/${p}` : '/songs');
   return [
+    { to: '/bands', label: 'Band', icon: ContactRound, match: (path: string) => path === '/bands' },
     { to: '/songs', label: 'Songs', icon: SquareMenu, match: (path: string) => path === '/songs' },
     { to: songPath('practice'), label: 'Practice', icon: Play, match: (path: string) => path.endsWith('/practice') },
     { to: songPath('rehearsal'), label: 'Rehearsal', icon: Users, match: (path: string) => path.includes('/rehearsal') },

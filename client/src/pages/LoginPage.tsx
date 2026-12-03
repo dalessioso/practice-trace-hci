@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { authDestination, confirmationPath } from '@/lib/authDestination';
 import { Mail } from 'lucide-react';
 import { AuthLayout } from './AuthLayout';
 import { useAuth } from '@/lib/auth';
@@ -68,11 +69,12 @@ function DevSignIn({ next }: { next: string }) {
 export function LoginPage() {
   const { status, mode, signIn, sendMagicLink, sendPasswordReset } = useAuth();
   const [params] = useSearchParams();
-  const next = params.get('next') || '/songs';
+  const next = authDestination(params.get('next'), '/songs');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
   const [sentKind, setSentKind] = useState<'magic' | 'reset'>('magic');
 
@@ -87,8 +89,10 @@ export function LoginPage() {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      await signIn(email, password);
+      setUnconfirmed(false);
+      await signIn(email.trim(), password);
     } catch (err) {
+      setUnconfirmed(!!err && typeof err === 'object' && 'code' in err && err.code === 'email_not_confirmed');
       setErrors({ form: errorMessage(err) });
     } finally {
       setBusy(false);
@@ -99,7 +103,7 @@ export function LoginPage() {
     if (!EMAIL_RE.test(email)) return setErrors({ email: 'Enter your email to get a magic link' });
     setBusy(true);
     try {
-      await sendMagicLink(email);
+      await sendMagicLink(email.trim(), next);
       setSentKind('magic');
       setMagicSent(true);
       setErrors({});
@@ -158,6 +162,7 @@ export function LoginPage() {
               {errors.form}
             </p>
           )}
+          {unconfirmed && <Link to={confirmationPath(next)} state={{ email: email.trim() }} className="text-sm font-semibold text-brand">Resend confirmation email</Link>}
           <Button type="submit" variant="primary" size="lg" disabled={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </Button>
