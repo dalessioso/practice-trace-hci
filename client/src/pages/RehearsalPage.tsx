@@ -92,14 +92,17 @@ export function RehearsalPage() {
           <details className="mt-3 border-t border-line pt-3">
             <summary className="cursor-pointer text-sm font-semibold">Read shared traces ({traces.length})</summary>
             <ul className="mt-2 max-h-64 divide-y divide-line-soft overflow-auto">
-              {[...traces].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(t => (
-                <li key={t.id}>
-                  <Link to={`/songs/${song.id}/rehearsal/${t.bar}-${t.bar}`} className="block rounded-md px-1 py-2 hover:bg-brand-50">
-                    <span className="text-xs font-semibold text-brand-700">{t.user.displayName} · {sectionAt(song.sections, t.bar)?.name && sectionAt(song.sections, t.bar)?.name + ' · '}Bar {t.bar}, beat {t.beat}</span>
-                    <span className="mt-0.5 block break-words text-sm">{t.note || 'Marked for rehearsal'}</span>
-                  </Link>
-                </li>
-              ))}
+              {[...traces].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(t => {
+                const section = sectionAt(song.sections, t.bar);
+                return (
+                  <li key={t.id}>
+                    <Link to={`/songs/${song.id}/rehearsal/${t.bar}-${t.bar}`} className="block rounded-md px-1 py-2 hover:bg-brand-50">
+                      <span className="text-xs font-semibold text-brand-700">{t.user.displayName} · {section && section.name + ' · '}Bar {t.bar}, beat {t.beat}</span>
+                      <span className="mt-0.5 block break-words text-sm">{t.note || 'Marked for rehearsal'}</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </details>
         )}

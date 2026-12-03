@@ -103,54 +103,54 @@ export function MyTraces({
                     {diff && <span className="chip mt-1 bg-brand-50 text-brand-700">{diff}</span>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                  {t.isShared && <Link to={`/songs/${songId}/rehearsal/${t.bar}-${t.bar}`} className="rounded px-1 text-xs font-semibold text-brand hover:underline">View in rehearsal</Link>}
-                  <label className="flex items-center gap-2 text-xs font-semibold text-ink-2">
-                    <span>{t.isShared ? 'Shared' : 'Share with band'}</span>
-                    <Switch
-                      checked={t.isShared}
-                      aria-label={`Share bar ${t.bar} beat ${t.beat} with the band`}
-                      onCheckedChange={(isShared) => m.update.mutate({ id: t.id, isShared }, { onError: (e) => toast.error(errorMessage(e)) })}
-                    />
-                  </label>
-                  <Popover open={editing === t.id} onOpenChange={(o) => setEditing(o ? t.id : null)}>
-                    <PopoverTrigger asChild>
-                      <Button size="icon" variant="ghost" aria-label={`Edit trace at bar ${t.bar}, beat ${t.beat}`}>
-                        <Pencil size={13} aria-hidden />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent>
-                      <TraceEditor
-                        trace={t}
-                        heading="Edit trace"
-                        skipLabel="Cancel"
-                        saving={m.update.isPending}
-                        onSkip={() => setEditing(null)}
-                        onSave={(patch) =>
-                          m.update.mutate(
-                            { id: t.id, ...patch },
-                            { onSuccess: () => setEditing(null), onError: (e) => toast.error(errorMessage(e)) },
-                          )
-                        }
+                    {t.isShared && <Link to={`/songs/${songId}/rehearsal/${t.bar}-${t.bar}`} className="rounded px-1 text-xs font-semibold text-brand hover:underline">View in rehearsal</Link>}
+                    <label className="flex items-center gap-2 text-xs font-semibold text-ink-2">
+                      <span>{t.isShared ? 'Shared' : 'Share with band'}</span>
+                      <Switch
+                        checked={t.isShared}
+                        aria-label={`Share bar ${t.bar} beat ${t.beat} with the band`}
+                        onCheckedChange={(isShared) => m.update.mutate({ id: t.id, isShared }, { onError: (e) => toast.error(errorMessage(e)) })}
                       />
-                    </PopoverContent>
-                  </Popover>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="text-subtle hover:text-danger"
-                    aria-label={`Delete trace at bar ${t.bar}, beat ${t.beat}`}
-                    onClick={() =>
-                      m.remove.mutate(t.id, {
-                        onSuccess: () =>
-                          toast(`Deleted trace at bar ${t.bar}`, {
-                            action: { label: 'Undo', onClick: () => m.create.mutate({ bar: t.bar, beat: t.beat, difficulty: t.difficulty, note: t.note, isShared: t.isShared }) },
-                          }),
-                        onError: (e) => toast.error(errorMessage(e)),
-                      })
-                    }
-                  >
-                    <Trash2 size={14} aria-hidden />
-                  </Button>
+                    </label>
+                    <Popover open={editing === t.id} onOpenChange={(o) => setEditing(o ? t.id : null)}>
+                      <PopoverTrigger asChild>
+                        <Button size={t.note ? "icon" : "sm"} variant="ghost" aria-label={`Edit trace at bar ${t.bar}, beat ${t.beat}`}>
+                          <Pencil size={13} aria-hidden />{!t.note && 'Add note'}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <TraceEditor
+                          trace={t}
+                          heading="Edit trace"
+                          skipLabel="Cancel"
+                          saving={m.update.isPending}
+                          onSkip={() => setEditing(null)}
+                          onSave={(patch) =>
+                            m.update.mutate(
+                              { id: t.id, ...patch },
+                              { onSuccess: () => setEditing(null), onError: (e) => toast.error(errorMessage(e)) },
+                            )
+                          }
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="text-subtle hover:text-danger"
+                      aria-label={`Delete trace at bar ${t.bar}, beat ${t.beat}`}
+                      onClick={() =>
+                        m.remove.mutate(t.id, {
+                          onSuccess: () =>
+                            toast(`Deleted trace at bar ${t.bar}`, {
+                              action: { label: 'Undo', onClick: () => m.create.mutate({ bar: t.bar, beat: t.beat, difficulty: t.difficulty, note: t.note, isShared: t.isShared }) },
+                            }),
+                          onError: (e) => toast.error(errorMessage(e)),
+                        })
+                      }
+                    >
+                      <Trash2 size={14} aria-hidden />
+                    </Button>
                   </div>
                 </li>
               );

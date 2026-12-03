@@ -6,11 +6,10 @@ Choose a passage in a song, practice it alone, and share the bars your band shou
 
 Open [the hosted practice room](https://practice-trace-hci.vercel.app/practice) and sign in with a class demo account.
 
-1. Open Practice as Maya. Choose a section of *Cold Morning*. Click a measure in the VexFlow score and use **Loop** to rehearse the selected passage.
-2. Click **Record take**, allow microphone access, play for at least ten seconds, then stop. Replay the preview and select **Save take and mark bar**. The take is labeled with the instrument and section where recording started.
-3. Share its marker under **My traces**. In **Band rehearsal**, find the instrument row and section. Section shading and trace counts update as members share marks. The audio itself stays private to its musician.
-4. Sign in as Maya in another browser, choose the same song and open **My recordings** to play the saved take. Data lives in PostgreSQL behind the authenticated API.
-5. Open **/style-guide** for the Hello World and Hello Styles requirements.
+1. As Maya on guitar, choose **Bridge** in *Cold Morning*. At bar 57, type “Come in with the kick after the break” and select **Save trace**. The new note appears first under **My traces**. During playback, **M** drops a mark you can annotate later.
+2. Turn on **Share with band** for that trace. Select **View in rehearsal** to see Maya’s words next to the bar and loop it with the band. In a second browser signed in as Jordan, open **Rehearsal → Read shared traces** to find the same note.
+3. To demonstrate the recording requirement, return to Practice and select **Record take**. Record ten seconds, preview the take, then select **Save take and mark bar**. A second session signed in as Maya can replay it under **My recordings**.
+4. Select a measure on the note sheet to jump to its bar. The Hello World and style examples are at **/style-guide**.
 
 ## Hosting
 
