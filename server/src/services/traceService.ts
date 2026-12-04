@@ -45,9 +45,10 @@ async function ownTrace(songId: string, userId: string, id: string) {
 }
 
 /** Updates the caller's trace. Returns before/after so callers can broadcast share changes. */
-export async function updateTrace(songId: string, userId: string, barCount: number, id: string, patch: z.infer<typeof UpdateTraceBody>) {
+export async function updateTrace(songId: string, userId: string, barCount: number, beatsPerBar: number, id: string, patch: z.infer<typeof UpdateTraceBody>) {
   const before = await ownTrace(songId, userId, id);
   if (patch.bar && patch.bar > barCount) throw badRequest(`Bar must be between 1 and ${barCount}`);
+  if (patch.beat && patch.beat > beatsPerBar) throw badRequest(`Beat must be between 1 and ${beatsPerBar}`);
   const after = await prisma.practiceTrace.update({ where: { id }, data: patch, include: { user: userSelect } });
   return { before, after };
 }

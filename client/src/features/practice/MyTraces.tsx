@@ -24,6 +24,8 @@ export function MyTraces({
   error,
   onRetry,
   sections,
+  barCount,
+  beatsPerBar,
   instrument,
   alt,
 }: {
@@ -34,6 +36,8 @@ export function MyTraces({
   error: unknown;
   onRetry: () => void;
   sections: Section[];
+  barCount: number;
+  beatsPerBar: number;
   instrument: Instrument;
   alt?: boolean;
 }) {
@@ -95,7 +99,7 @@ export function MyTraces({
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-soft py-3 last:border-0">
                   <div className="min-w-0 grow basis-[220px]">
-                    <button className="inline-flex items-center gap-2 rounded text-left text-xs font-bold hover:text-brand" onClick={() => engine.seekToBar(t.bar)} aria-label={`Go to bar ${t.bar}, beat ${t.beat}`}>
+                    <button className="inline-flex items-center gap-2 rounded text-left text-xs font-bold hover:text-brand" onClick={() => engine.seekToTrace(t.bar, t.beat)} aria-label={`Go to bar ${t.bar}, beat ${t.beat}`}>
                       <MemberShape instrument={instrument} alt={alt} size={13} />
                       {section?.name && section.name + ' · '}Bar {t.bar}, beat {t.beat}
                     </button>
@@ -120,6 +124,8 @@ export function MyTraces({
                       </PopoverTrigger>
                       <PopoverContent>
                         <TraceEditor
+                          barCount={barCount}
+                          beatsPerBar={beatsPerBar}
                           trace={t}
                           heading="Edit trace"
                           skipLabel="Cancel"

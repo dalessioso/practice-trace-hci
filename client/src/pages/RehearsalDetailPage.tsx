@@ -43,7 +43,7 @@ export function RehearsalDetailPage() {
   if (!range) return <NotFoundPage title="Invalid bar range" body={`Bar ranges look like 55-64 and must be within 1–${song.barCount}.`} />;
 
   const selected = tab ?? (instruments.includes(membership?.instrument as Instrument) ? (membership!.instrument as Instrument) : instruments[0]);
-  const track = song.tracks.find((t) => t.instrument === selected);
+
   const looks = memberLooks(band.members);
   const inRange = (sharedQ.data ?? []).filter((t) => t.bar >= range.start && t.bar <= range.end);
   const memberIds = [...new Set(inRange.map((t) => t.userId))];
@@ -94,7 +94,7 @@ export function RehearsalDetailPage() {
               )
             }
           >
-            <ListPlus size={14} aria-hidden /> Add to queue
+            <ListPlus size={14} aria-hidden /> Queue these bars
           </Button>
           <Button size="lg" variant="primary" onClick={() => (loop.active ? loop.stop() : void loop.start())} aria-pressed={loop.active}>
             {loop.active ? 'Stop loop' : 'Loop these bars as a band'}
@@ -138,7 +138,20 @@ export function RehearsalDetailPage() {
       </div>
 
       <div role="tabpanel" aria-label={`${INSTRUMENTS[selected ?? 'OTHER'].label} part`}>
-        <PartSheetCard song={song} track={track} startBar={range.start} endBar={range.end} currentBar={bar >= range.start && bar <= range.end ? bar : undefined} markers={markers} loop={loop.active ? { startBar: range.start, endBar: range.end } : null} />
+        {(instruments.length ? instruments : [undefined]).map(instrument => {
+          const track = song.tracks.find(t => t.instrument === instrument);
+          return <PartSheetCard
+            key={track?.id ?? 'no-part'}
+            active={selected === instrument}
+            song={song}
+            track={track}
+            startBar={range.start}
+            endBar={range.end}
+            currentBar={bar >= range.start && bar <= range.end ? bar : undefined}
+            markers={markers}
+            loop={loop.active ? { startBar: range.start, endBar: range.end } : null}
+          />;
+        })}
         <ul className="mt-[13px] flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label="Legend">
           {legend.map((m) => (
             <li key={m.id} className="flex items-center gap-[6px] text-[10px] text-ink-2">

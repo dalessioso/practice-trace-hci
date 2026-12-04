@@ -122,6 +122,19 @@ describe('API', { skip: !canRun && 'DATABASE_URL / SUPABASE_JWT_SECRET not set' 
     assert.equal((await call(`/songs/${songId}/traces/${id}`, { method: 'DELETE' })).status, 204);
   });
 
+  test('moving a trace respects the time signature and preserves the note', async () => {
+    const { body: trace } = await call(`/songs/${songId}/traces`, { body: { bar: 4, beat: 1, note: 'Wait for the kick' } });
+    const path = `/songs/${songId}/traces/${trace.id}`;
+    assert.equal((await call(path, { method: 'PATCH', body: { bar: 8, beat: 5 } })).status, 400);
+    const { body: mine } = await call(`/songs/${songId}/traces?scope=mine`);
+    const original = mine.find((item: { id: string }) => item.id === trace.id);
+    assert.deepEqual([original.bar, original.beat], [4, 1]);
+
+    const moved = await call(path, { method: 'PATCH', body: { bar: 8, beat: 3 } });
+    assert.equal(moved.status, 200);
+    assert.deepEqual([moved.body.bar, moved.body.beat, moved.body.note], [8, 3, 'Wait for the kick']);
+  });
+
   test('only the owner can rename the band', async () => {
     assert.equal((await call(`/bands/${bandId}`, { method: 'PATCH', body: { name: 'Nope' }, as: 'member' })).status, 403);
     assert.equal((await call(`/bands/${bandId}`, { method: 'PATCH', body: { name: 'Renamed' } })).status, 200);

@@ -33,6 +33,7 @@ export function PartSheetCard({
   currentBar,
   markers,
   loop,
+  active = true,
   pageable,
   headerExtra,
 }: {
@@ -43,6 +44,7 @@ export function PartSheetCard({
   currentBar?: number;
   markers?: SheetMarker[];
   loop?: { startBar: number; endBar: number } | null;
+  active?: boolean;
   pageable?: boolean;
   headerExtra?: React.ReactNode;
 }) {
@@ -68,6 +70,7 @@ export function PartSheetCard({
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  if (!active) return null;
   const dirty = draft !== null;
   const { beatsPerBar } = parseTimeSignature(song.timeSignature);
   const page = (dir: number) => {

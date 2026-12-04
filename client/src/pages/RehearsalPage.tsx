@@ -70,7 +70,7 @@ export function RehearsalPage() {
             </Link>
           </div>
         ) : (
-          <div className="rounded-[10px] bg-page px-4 py-3 text-[12px] text-muted">No shared traces yet. When bandmates share traces from Practice, the hardest spots show up here.</div>
+          <div className="rounded-[10px] bg-page px-4 py-3 text-[12px] text-muted">{traces.length ? 'Select a shared mark below to rehearse it. A trouble spot appears when more than one musician marks nearby bars.' : 'No shared traces yet. Share a mark from Practice to see it here.'}</div>
         )}
 
         <div className="mt-[19px] flex justify-between">
@@ -85,7 +85,7 @@ export function RehearsalPage() {
           {sharedQ.error ? (
             <ErrorState error={sharedQ.error} onRetry={() => sharedQ.refetch()} className="border-0 shadow-none" />
           ) : (
-            <Swimlanes members={band.members} traces={traces} sections={song.sections} barCount={song.barCount} timeSignature={song.timeSignature} />
+            <Swimlanes songId={song.id} members={band.members} traces={traces} sections={song.sections} barCount={song.barCount} timeSignature={song.timeSignature} />
           )}
         </div>
         {traces.length > 0 && (

@@ -399,6 +399,11 @@ class AudioEngine {
     this.syncPosition();
   }
 
+  /** Trace positions use the song's written beats, counted from one. */
+  seekToTrace(bar: number, beat: number) {
+    this.seekToBar(bar, (beat - 1) * this.quarterPerBar / this.beatsPerBar);
+  }
+
   /** Seeks by song-time seconds (scrubber). */
   seekToSeconds(sec: number) {
     if (!this.song) return;

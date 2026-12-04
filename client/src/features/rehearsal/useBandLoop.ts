@@ -8,14 +8,17 @@ export function useBandLoop(songId: string, startBar: number, endBar: number) {
   const loop = useEngine((s) => s.loop);
   const playing = useEngine((s) => s.playing || s.countingIn);
   const tempo = useEngine((s) => s.tempoPercent);
-  const active = !!loop && loop.startBar === startBar && loop.endBar === endBar && playing;
+  const active = !!loop?.band && loop.startBar === startBar && loop.endBar === endBar && playing;
   return {
     active,
     start: async () => {
       await engine.loopRange(startBar, endBar, { band: true, origin: 'me' });
-      socket?.emit('loop:start', { songId, startBar, endBar, tempoPercent: tempo });
+      const state = engine.getState();
+      if (state.playing && state.songId === songId && state.loop?.origin === 'me' &&
+          state.loop.startBar === startBar && state.loop.endBar === endBar) {
+        socket?.emit('loop:start', { songId, startBar, endBar, tempoPercent: tempo });
+      }
     },
-    // loop:stop is broadcast by SocketProvider whenever a loop I started ends, however it ends.
     stop: () => engine.stopLoop(),
   };
 }

@@ -1,3 +1,4 @@
+import { Link, useNavigate } from 'react-router-dom';
 import { engine } from '@/audio/engine';
 import { useEngine } from '@/audio/useEngine';
 import { BarTicks } from '@/components/music/BarTicks';
@@ -9,7 +10,13 @@ import { parseTimeSignature } from '@/lib/music';
 import type { BandMember, Section, Trace } from '@/lib/types';
 
 /** One lane per member with their shared traces plotted by bar and beat. */
-export function Swimlanes({ members, traces, sections, barCount, timeSignature }: { members: BandMember[]; traces: Trace[]; sections: Section[]; barCount: number; timeSignature: string }) {
+export function Swimlanes({ songId, members, traces, sections, barCount, timeSignature }: { songId: string; members: BandMember[]; traces: Trace[]; sections: Section[]; barCount: number; timeSignature: string }) {
+  const navigate = useNavigate();
+  const passagePath = (start: number, end: number) => `/songs/${songId}/rehearsal/${start}-${end}`;
+  const openSection = (section: Section) => {
+    engine.seekToBar(section.startBar);
+    navigate(passagePath(section.startBar, section.endBar));
+  };
   const bar = useEngine((s) => s.bar);
   const { beatsPerBar } = parseTimeSignature(timeSignature);
   const looks = memberLooks(members);
@@ -20,7 +27,7 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
     <div>
       <div className="flex">
         <div className="w-[96px] shrink-0 sm:w-[150px]" />
-        <SectionRow sections={sections} barCount={barCount} inline className="flex-1" />
+        <SectionRow sections={sections} barCount={barCount} inline className="flex-1" onSelect={openSection} />
       </div>
       <ul className="mt-[6px]" aria-label="Shared traces by member">
         {sorted.map((m) => {
@@ -38,7 +45,7 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
                 <BarTicks barCount={barCount} className="absolute inset-0 bg-[#f8f8fa]" color="rgb(31 32 51 / 0.08)" />
                 {sections.map(section => {
                   const count = mine.filter(t => t.bar >= section.startBar && t.bar <= section.endBar).length;
-                  return <button key={section.startBar} onClick={() => engine.seekToBar(section.startBar)}
+                  return <button key={section.startBar} onClick={() => openSection(section)}
                     aria-label={`${m.user.displayName}, ${section.name}: ${count} shared traces`}
                     title={`${section.name} · ${count} shared traces`}
                     className="absolute inset-y-0 border-r border-white/70"
@@ -51,14 +58,15 @@ export function Swimlanes({ members, traces, sections, barCount, timeSignature }
                   const label = `${m.user.displayName} · bar ${t.bar}, beat ${t.beat}${diff ? ` · ${diff}` : ''}${t.note ? ` — ${t.note}` : ''}`;
                   return (
                     <Tooltip key={t.id} content={label} side="top">
-                      <button
+                      <Link
+                        to={passagePath(t.bar, t.bar)}
                         aria-label={label}
-                        onClick={() => engine.seekToBar(t.bar)}
+                        onClick={() => engine.seekToTrace(t.bar, t.beat)}
                         className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm transition-transform hover:scale-125"
                         style={{ left: `clamp(10px, ${x(t.bar, t.beat)}%, calc(100% - 10px))` }}
                       >
                         <MemberShape instrument={m.instrument} alt={looks.get(m.userId)?.alt} variant="solid" size={15} />
-                      </button>
+                      </Link>
                     </Tooltip>
                   );
                 })}

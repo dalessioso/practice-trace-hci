@@ -33,6 +33,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState(false);
   const [presence, setPresence] = useState<PresenceMember[]>([]);
   const pageRef = useRef<{ page: string; songId?: string }>({ page: 'songs' });
+  const applyingBandEvent = useRef(false);
   const songRef = useRef(currentSongId);
   songRef.current = currentSongId;
   const userRef = useRef(user?.id);
@@ -92,12 +93,22 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         return;
       }
       toast.message(`${p.actorName} started a band loop · bars ${p.startBar}–${p.endBar}`);
-      void engine.loopRange(p.startBar, p.endBar, { band: true, origin: 'remote', tempoPercent: p.tempoPercent });
+      applyingBandEvent.current = true;
+      try {
+        void engine.loopRange(p.startBar, p.endBar, { band: true, origin: 'remote', tempoPercent: p.tempoPercent });
+      } finally {
+        applyingBandEvent.current = false;
+      }
     });
     s.on('loop:stop', (p: { songId?: string; actorName: string }) => {
       if (p.songId && p.songId !== songRef.current) return;
       if (engine.getState().loop?.band) {
-        engine.stopLoop();
+        applyingBandEvent.current = true;
+        try {
+          engine.stopLoop();
+        } finally {
+          applyingBandEvent.current = false;
+        }
         toast.message(`${p.actorName} stopped the band loop`);
       }
     });
@@ -114,17 +125,17 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     socket.emit('band:join', { bandId: band.id }, () => socket.emit('presence:update', pageRef.current));
   }, [socket, connected, band?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // When a band loop I started ends (Stop loop, transport stop, pause, seeking out), tell the band.
+  // Either musician can stop the band. Do not echo an incoming transport event.
   useEffect(() => {
     if (!socket) return;
     let prev = engine.getState();
     const unsubscribe = engine.subscribe(() => {
       const next = engine.getState();
-      const was = prev.loop?.band && prev.loop.origin === 'me' && (prev.playing || prev.countingIn);
+      const was = prev.loop?.band && (prev.playing || prev.countingIn);
       const still =
-        next.loop?.band && next.loop.origin === 'me' && (next.playing || next.countingIn) &&
+        next.loop?.band && (next.playing || next.countingIn) &&
         next.loop.startBar === prev.loop?.startBar && next.loop.endBar === prev.loop?.endBar;
-      if (was && !still) socket.emit('loop:stop', { songId: prev.songId });
+      if (was && !still && !applyingBandEvent.current) socket.emit('loop:stop', { songId: prev.songId });
       prev = next;
     });
     return () => {

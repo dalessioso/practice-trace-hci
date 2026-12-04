@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DIFFICULTIES } from '@/lib/members';
 import type { Difficulty, Trace } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/input';
+import { Input, Textarea } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 
@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 export function TraceEditor({
   trace,
   heading,
+  barCount,
+  beatsPerBar,
   onSave,
   onSkip,
   saving,
@@ -17,11 +19,15 @@ export function TraceEditor({
 }: {
   trace: Trace;
   heading: string;
-  onSave: (patch: { difficulty: Difficulty | null; note: string | null; isShared: boolean }) => void;
+  barCount: number;
+  beatsPerBar: number;
+  onSave: (patch: { bar: number; beat: number; difficulty: Difficulty | null; note: string | null; isShared: boolean }) => void;
   onSkip: () => void;
   saving?: boolean;
   skipLabel?: string;
 }) {
+  const [bar, setBar] = useState(String(trace.bar));
+  const [beat, setBeat] = useState(String(trace.beat));
   const [difficulty, setDifficulty] = useState<Difficulty | null>(trace.difficulty);
   const [note, setNote] = useState(trace.note ?? '');
   const [isShared, setShared] = useState(trace.isShared);
@@ -30,15 +36,20 @@ export function TraceEditor({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!tooLong) onSave({ difficulty, note: note.trim() || null, isShared });
+        if (!tooLong) onSave({ bar: Number(bar), beat: Number(beat), difficulty, note: note.trim() || null, isShared });
       }}
       className="flex flex-col gap-3"
     >
       <div>
         <p className="eyebrow">{heading}</p>
-        <p className="mt-0.5 text-[14px] font-bold">
-          Bar {trace.bar}, beat {trace.beat}
-        </p>
+        <div className="mt-2 flex gap-3">
+          <label className="text-xs font-semibold">Bar
+            <Input type="number" required min={1} max={barCount} value={bar} onChange={e => setBar(e.target.value)} className="mt-1 w-20" />
+          </label>
+          <label className="text-xs font-semibold">Beat
+            <Input type="number" required min={1} max={beatsPerBar} value={beat} onChange={e => setBeat(e.target.value)} className="mt-1 w-20" />
+          </label>
+        </div>
       </div>
       <fieldset>
         <legend className="mb-1.5 text-[11px] font-semibold text-ink-2">What was hard?</legend>

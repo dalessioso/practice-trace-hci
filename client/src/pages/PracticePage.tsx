@@ -3,7 +3,7 @@ import { useAppState } from '@/lib/appState';
 import { usePresencePage } from '@/lib/socket';
 import { useSong, useTraceMutations, useTraces } from '@/hooks/queries';
 import { useEngine } from '@/audio/useEngine';
-import { pageFor } from '@/lib/music';
+import { pageFor, parseTimeSignature } from '@/lib/music';
 import { ErrorState, LoadingCard } from '@/components/ui/states';
 import { PracticeTakes } from '@/features/practice/PracticeTakes';
 import { PracticeTimeline } from '@/features/practice/PracticeTimeline';
@@ -66,13 +66,15 @@ export function PracticePage() {
         error={tracesQ.error}
         onRetry={() => tracesQ.refetch()}
         sections={song.sections}
+        barCount={song.barCount}
+        beatsPerBar={parseTimeSignature(song.timeSignature).beatsPerBar}
         instrument={instrument}
         alt={myAlt}
       />
 
       <PracticeTakes key={song.id} song={song} instrument={instrument} bar={bar} onSaved={() => void tracesQ.refetch()} />
 
-      <PartSheetCard song={song} track={track} startBar={pageRange.start} endBar={pageRange.end} currentBar={bar} markers={markers} loop={loop} />
+      <PartSheetCard key={track?.id ?? song.id} song={song} track={track} startBar={pageRange.start} endBar={pageRange.end} currentBar={bar} markers={markers} loop={loop} />
     </div>
   );
 }

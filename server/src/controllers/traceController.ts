@@ -23,7 +23,8 @@ export async function create(req: Request, res: Response) {
 }
 
 export async function update(req: Request, res: Response) {
-  const { before, after } = await traces.updateTrace(req.song!.id, req.user!.id, req.song!.barCount, String(req.params.id), req.body);
+  const { beatsPerBar } = parseTimeSignature(req.song!.timeSignature);
+  const { before, after } = await traces.updateTrace(req.song!.id, req.user!.id, req.song!.barCount, beatsPerBar, String(req.params.id), req.body);
   const shareChanged = before.isShared !== after.isShared;
   if (before.isShared || after.isShared) {
     toBand(req.song!.bandId, shareChanged ? 'trace:shared' : 'trace:updated', { ...base(req), traceId: after.id, isShared: after.isShared });
