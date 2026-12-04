@@ -1,4 +1,4 @@
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ContactRound, Layers, Menu, Play, SquareMenu, Users } from 'lucide-react';
 import { useAppState } from '@/lib/appState';
 import { cn } from '@/lib/utils';
@@ -40,7 +40,7 @@ export function Sidebar() {
         {items.map(({ to, label, icon: Icon, match }) => {
           const active = match(pathname);
           return (
-            <NavLink
+            <Link
               key={label}
               to={to}
               aria-current={active ? 'page' : undefined}
@@ -51,7 +51,7 @@ export function Sidebar() {
             >
               <Icon size={16} strokeWidth={1.75} aria-hidden />
               {label}
-            </NavLink>
+            </Link>
           );
         })}
       </nav>
@@ -93,6 +93,7 @@ export function Sidebar() {
 /** Compact navigation for small screens (sidebar hidden). */
 export function MobileNav() {
   const items = useNavItems();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   return (
     <div className="md:hidden">
@@ -101,8 +102,8 @@ export function MobileNav() {
           <Menu size={16} aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          {items.map(({ to, label, icon: Icon }) => (
-            <DropdownMenuItem key={label} onSelect={() => navigate(to)}>
+          {items.map(({ to, label, icon: Icon, match }) => (
+            <DropdownMenuItem key={label} aria-current={match(pathname) ? 'page' : undefined} onSelect={() => navigate(to)}>
               <Icon size={14} aria-hidden /> {label}
             </DropdownMenuItem>
           ))}
