@@ -322,6 +322,25 @@ class AudioEngine {
     }
   }
 
+  private disposeTrack(track: PlayingTrack) {
+    track.part.dispose();
+    track.voice.dispose();
+    track.audition?.dispose();
+    track.channel.dispose();
+  }
+
+  /** End the audio session when its song or signed-in workspace is left. */
+  unload(songId: string | null) {
+    if (!this.song || this.song.id !== songId) return;
+    this.stop();
+    this.transport.loop = false;
+    this.tracks.forEach(track => this.disposeTrack(track));
+    this.tracks.clear();
+    this.drafts.clear();
+    this.song = null;
+    this.set(initial);
+  }
+
   // ---------- loading ----------
   /** Loads (or reloads after edits) a song's tracks onto the transport. Keeps the position. */
   load(song: EngineSong) {
@@ -344,10 +363,7 @@ class AudioEngine {
     for (const [id, playing] of this.tracks) {
       const source = byId.get(id);
       if (sameGrid && source?.instrument === playing.instrument) continue;
-      playing.part.dispose();
-      playing.voice.dispose();
-      playing.audition?.dispose();
-      playing.channel.dispose();
+      this.disposeTrack(playing);
       this.tracks.delete(id);
       if (!source) this.drafts.delete(id);
     }

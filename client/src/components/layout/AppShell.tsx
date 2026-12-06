@@ -12,12 +12,13 @@ import { LoadingCard } from '../ui/states';
 function EngineSync() {
   const { currentSongId, membership } = useAppState();
   const { data: song } = useSong(currentSongId);
+  useEffect(() => () => engine.unload(currentSongId), [currentSongId]);
   useEffect(() => {
     if (song) engine.load(song);
   }, [song]);
   useEffect(() => {
     engine.setMyInstrument(membership?.instrument ?? null);
-  }, [membership?.instrument]);
+  }, [membership?.instrument, currentSongId]);
   return null;
 }
 
