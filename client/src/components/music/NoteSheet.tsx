@@ -20,11 +20,13 @@ type Props = {
   beatsPerBar: number;
   timeSignature: string;
   currentBar?: number;
+  selectedBar?: number;
+  playbackPositionQ?: number;
   loop?: { startBar: number; endBar: number } | null;
   markers?: SheetMarker[];
   cues?: { bar: number; text: string }[];
   editable?: boolean;
-  onChange?: (notes: Note[]) => void;
+  onChange?: (notes: Note[], changedNote?: Note) => void;
   onBarClick?: (bar: number) => void;
   newNoteDuration?: number;
   ariaLabel: string;
@@ -84,6 +86,8 @@ export function NoteSheet({
   beatsPerBar,
   timeSignature,
   currentBar,
+  selectedBar,
+  playbackPositionQ,
   loop,
   markers = [],
   cues = [],
@@ -106,6 +110,20 @@ export function NoteSheet({
   const barX = (bar: number) => HEAD_X + (bar - startBar) * barW;
   const beatX = (bar: number, beatQ: number) => barX(bar) + pad + (beatQ / barQuarters) * (barW - pad * 2);
   const yFor = (midi: number) => STAFF_BOTTOM - (diatonic(midi).index - clef.bottom) * STEP;
+
+  // Live playback marker position across bars/beats
+  const livePos = useMemo(() => {
+    if (playbackPositionQ !== undefined) {
+      const b = Math.floor(playbackPositionQ / barQuarters) + 1;
+      const qInBar = Math.max(0, playbackPositionQ - (b - 1) * barQuarters);
+      if (b < startBar || b > endBar) return null;
+      return { bar: b, x: barX(b) + (qInBar / barQuarters) * barW };
+    }
+    if (currentBar !== undefined && currentBar >= startBar && currentBar <= endBar) {
+      return { bar: currentBar, x: barX(currentBar) + 4 };
+    }
+    return null;
+  }, [playbackPositionQ, currentBar, barQuarters, startBar, endBar, barW]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Notes in range with their original index (for editing)
   const visible = useMemo(
@@ -131,7 +149,7 @@ export function NoteSheet({
     return [...map.values()];
   }, [visible]);
 
-  const commit = (next: Note[]) => onChange?.(next.sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.midi - b.midi));
+  const commit = (next: Note[], changed?: Note) => onChange?.(next.sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.midi - b.midi), changed);
 
   const svgPoint = (e: MouseEvent) => {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -146,7 +164,8 @@ export function NoteSheet({
     const steps = Math.round((STAFF_BOTTOM - y) / STEP);
     let midi = fromDiatonic(clef.bottom + steps);
     if (instrument === 'DRUMS') midi = y < STAFF_TOP ? 42 : y < STAFF_TOP + GAP * 2 ? 38 : 36;
-    commit([...notes, { bar, beat, midi: Math.min(108, Math.max(21, midi)), duration: newNoteDuration, velocity: 0.8 }]);
+    const added = { bar, beat, midi: Math.min(108, Math.max(21, midi)), duration: newNoteDuration, velocity: 0.8 };
+    commit([...notes, added], added);
     setSelected(null);
   };
 
@@ -174,7 +193,7 @@ export function NoteSheet({
       commit(copy);
     } else {
       copy[idx] = next;
-      onChange?.(copy);
+      onChange?.(copy, next);
     }
   };
 
@@ -200,7 +219,7 @@ export function NoteSheet({
 
   return (
     <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full select-none" role="group" aria-label={ariaLabel}>
-      {/* loop tint + current bar */}
+      {/* loop tint */}
       {loop && loop.endBar >= startBar && loop.startBar <= endBar && (
         <g aria-hidden>
           <rect x={barX(Math.max(loop.startBar, startBar))} y={TOP} width={(Math.min(loop.endBar, endBar) - Math.max(loop.startBar, startBar) + 1) * barW} height={BOTTOM - TOP} fill="var(--color-brand-50)" />
@@ -208,8 +227,28 @@ export function NoteSheet({
           <rect x={barX(Math.max(loop.startBar, startBar))} y={BOTTOM - 2} width={(Math.min(loop.endBar, endBar) - Math.max(loop.startBar, startBar) + 1) * barW} height={2} fill="var(--color-brand-200)" />
         </g>
       )}
-      {currentBar !== undefined && currentBar >= startBar && currentBar <= endBar && (
-        <rect aria-hidden x={barX(currentBar)} y={TOP} width={barW} height={BOTTOM - TOP} fill="var(--color-brand-100)" opacity={loop ? 0.9 : 0.7} />
+      {/* selected bar (distinct ink dashed frame) */}
+      {selectedBar !== undefined && selectedBar >= startBar && selectedBar <= endBar && (
+        <g aria-hidden data-testid="selected-bar-marker">
+          <rect
+            x={barX(selectedBar) + 1}
+            y={TOP + 1}
+            width={barW - 2}
+            height={BOTTOM - TOP - 2}
+            fill="rgb(22 22 29 / 0.045)"
+            stroke="var(--color-ink)"
+            strokeWidth={1.6}
+            strokeDasharray="5 3"
+          />
+        </g>
+      )}
+      {/* live playback bar highlight + continuous time-following playhead line */}
+      {livePos && (
+        <g aria-hidden data-testid="playback-marker">
+          <rect x={barX(livePos.bar)} y={TOP} width={barW} height={BOTTOM - TOP} fill="var(--color-brand-100)" opacity={0.42} />
+          <line x1={livePos.x} x2={livePos.x} y1={TOP - 4} y2={BOTTOM} stroke="var(--color-brand)" strokeWidth={2.5} />
+          <polygon points={`${livePos.x - 5},${TOP - 5} ${livePos.x + 5},${TOP - 5} ${livePos.x},${TOP + 2}`} fill="var(--color-brand)" />
+        </g>
       )}
 
       {/* staff */}
@@ -235,10 +274,18 @@ export function NoteSheet({
       {Array.from({ length: bars }, (_, k) => {
         const bar = startBar + k;
         const x = barX(bar);
+        const isSelBar = selectedBar === bar;
         return (
           <g key={bar}>
-            <text x={x + 8} y={BAR_NUM_Y} fontSize={10} fill="var(--color-muted)" fontWeight={500} aria-hidden>
-              {bar}
+            <text
+              x={x + 8}
+              y={BAR_NUM_Y}
+              fontSize={10.5}
+              fill={isSelBar ? 'var(--color-ink)' : 'var(--color-muted)'}
+              fontWeight={isSelBar ? 700 : 500}
+              aria-hidden
+            >
+              {isSelBar ? `${bar} (selected)` : bar}
             </text>
             <rect
               x={x}

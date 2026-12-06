@@ -11,14 +11,23 @@ export function HeatStrip({ traces, barCount, bandSize }: { traces: Trace[]; bar
   return (
     <div
       role="img"
-      aria-label={traces.length ? `Heat across the song. Most shared difficulty around bar ${peak}.` : 'Heat across the song. No shared traces yet.'}
-      className="flex h-[11px] overflow-hidden rounded-full"
+      aria-label={
+        traces.length
+          ? `Shared note density across the song. Highest concentration around bar ${peak}.`
+          : 'Shared note density across the song. No shared notes yet.'
+      }
+      className="flex h-[12px] overflow-hidden rounded-md border border-line-soft"
     >
       {heat.map((h, i) => (
         <span
           key={i}
           className="h-full flex-1"
-          style={{ background: h === 0 ? 'var(--color-brand-100)' : `color-mix(in srgb, var(--color-brand) ${Math.round(18 + (h / max) * 72)}%, var(--color-brand-100))` }}
+          style={{
+            background:
+              h === 0
+                ? 'var(--color-brand-100)'
+                : `color-mix(in srgb, var(--color-brand) ${Math.round(22 + (h / max) * 70)}%, var(--color-brand-100))`,
+          }}
         />
       ))}
     </div>

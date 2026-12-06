@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Repeat } from 'lucide-react';
+import { Headphones, Repeat } from 'lucide-react';
 import { toast } from 'sonner';
 import { engine } from '@/audio/engine';
 import { useEngine } from '@/audio/useEngine';
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { sectionAt } from '@/lib/music';
 import type { Section } from '@/lib/types';
 
-/** Solo measure looping: loop the current section or any bar range. */
+/** Solo measure looping: plays only on the musician's device. */
 export function LoopControls({ sections, barCount }: { sections: Section[]; barCount: number }) {
   const bar = useEngine((s) => s.bar);
   const loop = useEngine((s) => s.loop);
@@ -29,7 +29,7 @@ export function LoopControls({ sections, barCount }: { sections: Section[]; barC
 
   const start = (s: number, e: number) => {
     if (queue) engine.stopQueue();
-    void engine.loopRange(s, e);
+    void engine.loopRange(s, e, { band: false, origin: 'me' });
   };
 
   const onSubmit = (ev: FormEvent) => {
@@ -43,40 +43,63 @@ export function LoopControls({ sections, barCount }: { sections: Section[]; barC
     start(s, e);
   };
 
+  const isSoloLoop = !!loop && !loop.band && !queue;
+
   return (
-    <form onSubmit={onSubmit} className="mt-[14px] flex flex-wrap items-center justify-center gap-2" aria-label="Loop bars">
-      <Repeat size={13} className="text-muted" aria-hidden />
-      <span className="text-[11px] font-semibold text-ink-2">Loop bars</span>
-      <label className="sr-only" htmlFor="loop-from">
-        From bar
-      </label>
-      <Input id="loop-from" inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 w-[56px] px-2 text-center text-[12px]" />
-      <span className="text-[11px] text-muted">to</span>
-      <label className="sr-only" htmlFor="loop-to">
-        To bar
-      </label>
-      <Input id="loop-to" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 w-[56px] px-2 text-center text-[12px]" />
-      {loop && !queue ? (
-        <>
-          <Button size="sm" type="submit" variant="soft">
-            Update loop
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => engine.stopLoop()}>
-            Stop loop
-          </Button>
-        </>
-      ) : (
-        <>
-          <Button size="sm" type="submit" variant="soft">
-            Loop
-          </Button>
-          {current && (
-            <Button size="sm" variant="ghost" onClick={() => start(current.startBar, current.endBar)}>
-              Loop {current.name}
+    <form
+      onSubmit={onSubmit}
+      className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4"
+      aria-label="Play loop on my device"
+    >
+      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink-2">
+        <Headphones size={16} className="text-muted" aria-hidden />
+        <span>Play on my device</span>
+        <span className="hidden text-[13px] font-normal text-muted sm:inline">· Solo loop</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="loop-from">
+          From bar
+        </label>
+        <Input
+          id="loop-from"
+          inputMode="numeric"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          className="h-11 w-[68px] px-2 text-center font-mono text-[14px] tabular-nums"
+        />
+        <span className="text-[13px] text-muted">to</span>
+        <label className="sr-only" htmlFor="loop-to">
+          To bar
+        </label>
+        <Input
+          id="loop-to"
+          inputMode="numeric"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          className="h-11 w-[68px] px-2 text-center font-mono text-[14px] tabular-nums"
+        />
+        {isSoloLoop ? (
+          <>
+            <Button size="lg" type="submit" variant="soft">
+              Update solo loop
             </Button>
-          )}
-        </>
-      )}
+            <Button size="lg" variant="outline" onClick={() => engine.stopLoop()}>
+              Stop solo loop
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button size="lg" type="submit" variant="outline">
+              <Repeat size={15} aria-hidden /> Loop bars
+            </Button>
+            {current && (
+              <Button size="lg" variant="outline" onClick={() => start(current.startBar, current.endBar)}>
+                Loop {current.name}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
     </form>
   );
 }

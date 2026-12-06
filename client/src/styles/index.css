@@ -1,50 +1,52 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 
-/* Design tokens (match the hi-fi prototype). */
+/* Design tokens: near-black ink on warm paper, light rules, preserved purple brand mark & member shapes. */
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-music: 'Noto Music', 'Bravura Text', 'Segoe UI Symbol', serif;
 
-  --color-page: #f5f6f8;
-  --color-card: #ffffff;
-  --color-line: #e6e7ec;
-  --color-line-soft: #eff0f3;
-  --color-ink: #1f2033;
-  --color-ink-2: #3b3d52;
-  --color-muted: #62657a;
-  --color-subtle: #717485;
-  --color-chip: #f1f2f5;
+  --color-page: #f8f6f1;
+  --color-card: #fffdf9;
+  --color-surface-subtle: #f1ede4;
+  --color-line: #dfd9ce;
+  --color-line-soft: #ebe6dc;
+  --color-ink: #16161d;
+  --color-ink-2: #2f303d;
+  --color-muted: #525364;
+  --color-subtle: #5c5d6e;
+  --color-chip: #efeae0;
 
   --color-brand: #5b4bf5;
-  --color-brand-600: #4b3be0;
-  --color-brand-700: #3f31c4;
-  --color-brand-50: #f0effe;
-  --color-brand-100: #e5e2fd;
-  --color-brand-200: #cfcafb;
+  --color-brand-600: #4a3ae0;
+  --color-brand-700: #3728b5;
+  --color-brand-50: #f1effe;
+  --color-brand-100: #e3dffc;
+  --color-brand-200: #cbc5fa;
 
-  --color-navy: #23253a;
-  --color-navy-2: #34364f;
+  --color-navy: #191a2b;
+  --color-navy-2: #2a2c44;
 
   --color-guitar: #6c5ce7;
-  --color-guitar-soft: #e7e4fc;
-  --color-bass: #1f9d6c;
-  --color-bass-soft: #dcf3e9;
-  --color-drums: #ee8a2a;
-  --color-drums-soft: #fdebd8;
-  --color-keys: #e0527e;
+  --color-guitar-soft: #eae7fd;
+  --color-bass: #1d8a60;
+  --color-bass-soft: #dcf2e9;
+  --color-drums: #d97316;
+  --color-drums-soft: #fcead6;
+  --color-keys: #d63f6f;
   --color-keys-soft: #fbe2ea;
-  --color-other: #64748b;
-  --color-other-soft: #e2e8f0;
+  --color-other: #556070;
+  --color-other-soft: #e5e8ee;
 
-  --color-danger: #d93a4a;
-  --color-danger-50: #fdecee;
-  --color-success: #1f9d6c;
+  --color-danger: #c02234;
+  --color-danger-50: #fdecef;
+  --color-success: #167a52;
 
-  --radius-card: 12px;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04);
-  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.06);
-  --shadow-brand: 0 6px 16px -4px rgb(91 75 245 / 0.45);
+  --radius-card: 10px;
+  --shadow-card: 0 1px 2px rgb(22 22 29 / 0.04);
+  --shadow-pop: 0 12px 28px -8px rgb(22 22 29 / 0.16), 0 2px 6px rgb(22 22 29 / 0.06);
+  --shadow-brand: 0 4px 12px -3px rgb(91 75 245 / 0.34);
 }
 
 @layer base {
@@ -54,7 +56,7 @@
     height: 100%;
   }
   body {
-    @apply bg-page text-ink font-sans antialiased;
+    @apply bg-page text-ink font-sans antialiased text-[15px] leading-relaxed;
     font-feature-settings: 'cv11', 'ss01';
   }
   :focus-visible {
@@ -70,19 +72,20 @@
 
 @layer components {
   .eyebrow {
-    @apply text-[10px] font-bold uppercase tracking-[0.12em] text-muted;
+    @apply text-[12px] font-semibold tracking-[0.02em] text-muted;
   }
   .page-title {
-    @apply text-[32px] leading-[1.15] font-extrabold tracking-[-0.025em] text-ink;
+    @apply text-[24px] sm:text-[28px] leading-[1.18] font-bold tracking-[-0.02em] text-ink;
+    text-wrap: balance;
   }
   .card {
     @apply bg-card border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)];
   }
   .kbd {
-    @apply inline-flex items-center rounded-[4px] border border-line bg-white px-1.5 py-px text-[9px] font-semibold text-ink-2 shadow-[0_1px_0_var(--color-line)];
+    @apply inline-flex items-center rounded-[5px] border border-line bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-2;
   }
   .chip {
-    @apply inline-flex items-center rounded-[4px] bg-chip px-2 py-1 text-[10px] font-semibold text-ink-2;
+    @apply inline-flex items-center text-[13px] font-medium text-ink-2;
   }
 }
 

@@ -39,7 +39,7 @@ export type EngineState = {
   /** Song-time seconds at the original tempo (what the scrubber shows). */
   seconds: number;
   durationSec: number;
-  loop: { startBar: number; endBar: number; band?: boolean; origin?: 'me' | 'remote' } | null;
+  loop: { startBar: number; endBar: number; band?: boolean; origin?: 'me' | 'remote'; startedBy?: string } | null;
   tempoPercent: number;
   mix: MixMode;
   myInstrument: Instrument | null;
@@ -230,11 +230,23 @@ function makeVoice(instrument: Instrument, out: Tone.ToneAudioNode): Voice {
   };
 }
 
+type PlayingTrack = {
+  part: Tone.Part;
+  channel: Tone.Channel;
+  voice: Voice;
+  audition?: Voice;
+  instrument: Instrument;
+  notes: Note[];
+};
+
 class AudioEngine {
   private state: EngineState = initial;
   private listeners = new Set<() => void>();
   private song: EngineSong | null = null;
-  private tracks = new Map<string, { part: Tone.Part; channel: Tone.Channel; voice: Voice; instrument: Instrument }>();
+  private tracks = new Map<string, PlayingTrack>();
+  private drafts = new Map<string, Note[]>();
+  private playRequest = 0;
+  private countInTimer: number | undefined;
   private master: Tone.Gain | null = null;
   private reverb: Tone.Freeverb | null = null;
   private raf = 0;
@@ -272,7 +284,42 @@ class AudioEngine {
     if (this.master) return;
     this.reverb = new Tone.Freeverb({ roomSize: 0.72, dampening: 3200, wet: 0 }).toDestination();
     this.master = new Tone.Gain(0.9).connect(this.reverb);
-    this.click = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 }, volume: -14 }).toDestination();
+  }
+
+  private scheduleNotes(track: PlayingTrack, notes: Note[]) {
+    if (track.notes === notes) return;
+    const ppq = this.transport.PPQ;
+    const timeOf = (note: Note) => `${this.barToTicks(note.bar) + Math.round(note.beat * ppq)}i`;
+    const next = new Set(notes);
+    const previous = new Set(track.notes);
+    // Keep all unchanged events, including the other pitches of a chord.
+    if (track.notes.some(note => next.has(note))) {
+      for (const note of track.notes) if (!next.has(note)) track.part.remove(timeOf(note), note);
+    } else {
+      track.part.clear();
+    }
+    for (const note of notes) if (!previous.has(note)) track.part.add(timeOf(note), note);
+    track.notes = notes;
+  }
+
+  /** Audition a private draft without moving the transport or changing the saved song. */
+  previewNotes(songId: string, trackId: string, notes: Note[] | null, changedNote?: Note) {
+    if (this.song?.id !== songId) return;
+    const track = this.tracks.get(trackId);
+    if (!track) return;
+    if (!notes && !this.drafts.has(trackId)) return;
+    if (notes) this.drafts.set(trackId, notes);
+    else this.drafts.delete(trackId);
+    this.scheduleNotes(track, notes ?? this.song.tracks.find(t => t.id === trackId)?.notes ?? []);
+    if (changedNote) {
+      // Use a separate voice so auditioning cannot cut off a scheduled bass or drum hit.
+      void Tone.start().then(() => {
+        if (this.tracks.get(trackId) !== track || this.drafts.get(trackId) !== notes) return;
+        track.audition ??= makeVoice(track.instrument, track.channel);
+        const seconds = changedNote.duration * 60 / this.transport.bpm.value;
+        track.audition.trigger(changedNote, Tone.now(), Math.max(0.04, Math.min(0.45, seconds)));
+      }).catch(() => { /* The scheduled edit still plays if browser audio is suspended. */ });
+    }
   }
 
   // ---------- loading ----------
@@ -280,6 +327,12 @@ class AudioEngine {
   load(song: EngineSong) {
     this.ensureGraph();
     const sameSong = this.song?.id === song.id;
+    const sameGrid = sameSong && this.song?.timeSignature === song.timeSignature;
+    if (!sameSong) {
+      this.cancelPendingStart();
+      this.drafts.clear();
+      cancelAnimationFrame(this.raf);
+    }
     this.song = song;
     const transport = this.transport;
     const pct = sameSong ? this.state.tempoPercent : 100;
@@ -287,28 +340,34 @@ class AudioEngine {
     const { beatsPerBar, beatUnit } = parseTimeSignature(song.timeSignature);
     transport.timeSignature = [beatsPerBar, beatUnit];
 
-    this.tracks.forEach((t) => {
-      t.part.dispose();
-      t.voice.dispose();
-      t.channel.dispose();
-    });
-    this.tracks.clear();
+    const byId = new Map(song.tracks.map(t => [t.id, t]));
+    for (const [id, playing] of this.tracks) {
+      const source = byId.get(id);
+      if (sameGrid && source?.instrument === playing.instrument) continue;
+      playing.part.dispose();
+      playing.voice.dispose();
+      playing.audition?.dispose();
+      playing.channel.dispose();
+      this.tracks.delete(id);
+      if (!source) this.drafts.delete(id);
+    }
 
     const ppq = transport.PPQ;
     const qpb = this.quarterPerBar;
     const trackMix: Record<string, TrackMix> = {};
     for (const track of song.tracks) {
-      const channel = new Tone.Channel().connect(this.master!);
-      const voice = makeVoice(track.instrument, channel);
-      const events = track.notes.map((n) => ({
-        time: `${Math.round(((n.bar - 1) * qpb + n.beat) * ppq)}i`,
-        note: n,
-      }));
-      const part = new Tone.Part((time, ev: { note: Note }) => {
-        const durSec = Tone.Ticks(Math.round(ev.note.duration * ppq)).toSeconds();
-        voice.trigger(ev.note, time, Math.max(0.03, durSec * 0.95));
-      }, events).start(0);
-      this.tracks.set(track.id, { part, channel, voice, instrument: track.instrument });
+      let playing = this.tracks.get(track.id);
+      if (!playing) {
+        const channel = new Tone.Channel().connect(this.master!);
+        const voice = makeVoice(track.instrument, channel);
+        const part = new Tone.Part<[string, Note]>((time, note) => {
+          const durSec = Tone.Ticks(Math.round(note.duration * ppq)).toSeconds();
+          voice.trigger(note, time, Math.max(0.03, durSec * 0.95));
+        }).start(0);
+        playing = { part, channel, voice, instrument: track.instrument, notes: [] };
+        this.tracks.set(track.id, playing);
+      }
+      this.scheduleNotes(playing, this.drafts.get(track.id) ?? track.notes);
       trackMix[track.id] = (sameSong && this.state.trackMix[track.id]) || { mute: false, solo: false };
     }
 
@@ -327,66 +386,85 @@ class AudioEngine {
       durationSec,
       trackMix,
       tempoPercent: pct,
-      ...(sameSong ? {} : { playing: false, loop: null }),
+      ...(sameSong ? {} : { playing: false, countingIn: false, loadingSamples: false, loop: null }),
     });
     this.applyMix();
     this.syncPosition();
   }
 
   // ---------- transport ----------
+  private cancelPendingStart() {
+    this.playRequest++;
+    window.clearTimeout(this.countInTimer);
+    this.countInTimer = undefined;
+    // Disposing the click also silences its future, already scheduled count-in beats.
+    this.click?.dispose();
+    this.click = null;
+  }
+
   async play() {
-    if (!this.song) return;
-    await Tone.start();
-    if (this.state.playing || this.state.countingIn || this.state.loadingSamples) return;
-    // First play: give the sampled instruments a moment to download (falls back to synths after 6s).
-    const banks = [...new Set(this.song.tracks.map((t) => bankFor(t.instrument)))];
-    let allLoaded = false;
-    const pending = Promise.all(banks.map((b) => loadBank(b).catch(() => null))).then(() => (allLoaded = true));
-    await new Promise((r) => setTimeout(r, 0));
-    if (!allLoaded) {
-      this.set({ loadingSamples: true });
-      await Promise.race([pending, new Promise((r) => setTimeout(r, 6000))]);
-      this.set({ loadingSamples: false });
-      await new Promise((r) => setTimeout(r, 0)); // let voices swap to samples
+    if (!this.song || this.state.playing || this.state.loadingSamples) return;
+    const request = ++this.playRequest;
+    this.set({ loadingSamples: true });
+    let sampleTimeout: number | undefined;
+    try {
+      await Tone.start();
+      if (this.playRequest !== request) return;
+      const banks = [...new Set(this.song.tracks.map(t => bankFor(t.instrument)))];
+      await Promise.race([
+        Promise.all(banks.map(bank => loadBank(bank).catch(() => null))),
+        new Promise<void>(resolve => { sampleTimeout = window.setTimeout(resolve, 6000); }),
+      ]);
+    } finally {
+      window.clearTimeout(sampleTimeout);
+      if (request === this.playRequest) this.set({ loadingSamples: false });
     }
+    if (this.playRequest !== request) return;
     const transport = this.transport;
-    // At song end with no loop, restart from the top.
-    if (!this.state.loop && this.state.bar > this.song.barCount) transport.ticks = 0;
+    if (!this.state.loop && transport.ticks >= this.barToTicks(this.song.barCount + 1)) transport.ticks = 0;
+    const begin = () => {
+      if (this.playRequest !== request) return;
+      this.countInTimer = undefined;
+      transport.start();
+      this.set({ playing: true, countingIn: false });
+      this.tick();
+    };
     if (this.state.leadIn) {
-      const beatSec = 60 / transport.bpm.value / (this.quarterPerBar / this.beatsPerBar);
-      const now = Tone.now() + 0.05;
+      const beatSec = (60 / transport.bpm.value) * (this.quarterPerBar / this.beatsPerBar);
+      this.click?.dispose();
+      this.click = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 }, volume: -14 }).toDestination();
+      const now = Tone.now();
       for (let i = 0; i < this.beatsPerBar; i++) {
-        this.click!.triggerAttackRelease(i === 0 ? 'C6' : 'G5', '32n', now + i * beatSec);
+        this.click.triggerAttackRelease(i === 0 ? 'C6' : 'G5', '32n', now + i * beatSec);
       }
-      this.set({ countingIn: true });
-      transport.start(now + this.beatsPerBar * beatSec);
-      window.setTimeout(() => this.set({ countingIn: false }), this.beatsPerBar * beatSec * 1000);
+      this.countInTimer = window.setTimeout(begin, this.beatsPerBar * beatSec * 1000);
+      this.set({ playing: true, countingIn: true });
     } else {
-      transport.start('+0.05');
+      begin();
     }
-    this.set({ playing: true });
-    this.tick();
   }
 
   pause() {
+    this.cancelPendingStart();
     this.transport.pause();
     cancelAnimationFrame(this.raf);
-    this.set({ playing: false, countingIn: false });
+    this.set({ playing: false, countingIn: false, loadingSamples: false });
     this.syncPosition();
   }
 
   async toggle() {
-    if (this.state.playing) this.pause();
+    if (this.state.playing || this.state.loadingSamples) this.pause();
     else await this.play();
   }
 
   /** Stop: halts playback, ends any queue run and returns to the loop start (or bar 1). */
   stop() {
+    this.cancelPendingStart();
     this.transport.stop();
     cancelAnimationFrame(this.raf);
     this.stopQueue();
     this.transport.ticks = this.state.loop ? this.barToTicks(this.state.loop.startBar) : 0;
-    this.set({ playing: false, countingIn: false });
+    this.set({ playing: false, countingIn: false, loadingSamples: false });
     this.syncPosition();
   }
 
@@ -426,7 +504,7 @@ class AudioEngine {
     this.syncPosition();
     if (this.song && !this.state.loop && this.state.positionQ >= this.song.barCount * this.quarterPerBar) {
       this.pause();
-      this.transport.ticks = this.barToTicks(this.song.barCount);
+      this.transport.ticks = this.barToTicks(this.song.barCount + 1);
       this.syncPosition();
       return;
     }
@@ -460,7 +538,7 @@ class AudioEngine {
   }
 
   // ---------- looping ----------
-  setLoop(startBar: number, endBar: number, opts: { band?: boolean; origin?: 'me' | 'remote'; seek?: boolean } = {}) {
+  setLoop(startBar: number, endBar: number, opts: { band?: boolean; origin?: 'me' | 'remote'; startedBy?: string; seek?: boolean } = {}) {
     if (!this.song) return;
     const s = Math.max(1, Math.min(startBar, this.song.barCount));
     const e = Math.max(s, Math.min(endBar, this.song.barCount));
@@ -469,7 +547,7 @@ class AudioEngine {
     transport.loop = true;
     const cur = this.state.bar;
     if (opts.seek !== false && (cur < s || cur > e)) transport.ticks = this.barToTicks(s);
-    this.set({ loop: { startBar: s, endBar: e, band: opts.band, origin: opts.origin } });
+    this.set({ loop: { startBar: s, endBar: e, band: opts.band, origin: opts.origin, startedBy: opts.startedBy } });
     this.syncPosition();
   }
 
@@ -479,9 +557,9 @@ class AudioEngine {
   }
 
   /** Starts looping a range from its first bar (used by "Loop these bars as a band"). */
-  async loopRange(startBar: number, endBar: number, opts: { band?: boolean; origin?: 'me' | 'remote'; tempoPercent?: number } = {}) {
+  async loopRange(startBar: number, endBar: number, opts: { band?: boolean; origin?: 'me' | 'remote'; startedBy?: string; tempoPercent?: number } = {}) {
     this.stopQueue();
-    this.setLoop(startBar, endBar, { band: opts.band, origin: opts.origin, seek: false });
+    this.setLoop(startBar, endBar, { band: opts.band, origin: opts.origin, startedBy: opts.startedBy, seek: false });
     this.transport.ticks = this.barToTicks(startBar);
     if (opts.tempoPercent) this.setTempoPercent(opts.tempoPercent);
     await this.play();
@@ -506,6 +584,7 @@ class AudioEngine {
     if (next >= run.items.length) {
       // Finished: stop after this pass.
       window.setTimeout(() => {
+        if (this.state.queue !== run) return;
         this.pause();
         this.clearLoop();
         this.set({ queue: null });

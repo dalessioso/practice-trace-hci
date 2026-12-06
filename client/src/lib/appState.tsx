@@ -48,7 +48,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const band = bands.find((b) => b.id === bandPref) ?? bands[0] ?? null;
 
   const songsQ = useSongs(band?.id);
-  const songs = useMemo(() => songsQ.data ?? [], [songsQ.data]);
+  const songs = useMemo(() => {
+    const raw = songsQ.data ?? [];
+    const seen = new Set<string>();
+    return raw.filter((s) => {
+      if (seen.has(s.id)) return false;
+      seen.add(s.id);
+      return true;
+    });
+  }, [songsQ.data]);
   const [songPref, setSongPref] = useState<string | null>(() => (band ? read(`pt.song.${band.id}`) : null));
 
   useEffect(() => {

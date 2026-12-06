@@ -187,24 +187,24 @@ function CurrentBand() {
             <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
               <MemberShape instrument={m.instrument} alt={looks.get(m.userId)?.alt} size={20} />
               <div className="min-w-[140px] flex-1">
-                <p className="flex items-center gap-1.5 text-[13px] font-bold">
+                <p className="flex items-center gap-1.5 text-[14px] font-bold text-ink">
                   {m.user.displayName}
-                  {m.userId === user?.id && <span className="text-[10px] font-semibold text-muted">(you)</span>}
-                  {m.role === 'OWNER' && <Crown size={12} className="text-drums" aria-label="Owner" />}
+                  {m.userId === user?.id && <span className="text-[12px] font-semibold text-brand-700">(you)</span>}
+                  {m.role === 'OWNER' && <Crown size={13} className="text-drums" aria-label="Owner" />}
                 </p>
-                <p className="text-[11px] text-muted">{m.user.email}</p>
+                <p className="text-[12px] text-muted">{m.user.email}</p>
               </div>
               {canEdit ? (
                 <InstrumentSelect
                   aria-label={`Instrument for ${m.user.displayName}`}
-                  className="h-8 w-[150px]"
+                  className="h-9 w-[155px]"
                   value={m.instrument}
                   onChange={(instrument) =>
                     updateMember.mutate({ bandId: band.id, memberId: m.id, instrument }, { onSuccess: () => toast.success(`${m.user.displayName} now plays ${INSTRUMENTS[instrument].label}`), onError: (err) => toast.error(errorMessage(err)) })
                   }
                 />
               ) : (
-                <span className="text-[12px] text-ink-2">{INSTRUMENTS[m.instrument].label}</span>
+                <span className="text-[13px] font-medium text-ink-2">{INSTRUMENTS[m.instrument].label}</span>
               )}
               {m.role !== 'OWNER' && canEdit && (
                 <Button size="sm" variant="danger-ghost" onClick={() => setRemoving(m)}>

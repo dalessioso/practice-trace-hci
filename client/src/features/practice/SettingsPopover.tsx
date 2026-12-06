@@ -37,16 +37,16 @@ export function SettingsPopover({ tracks, onResetTraces, privateCount }: { track
     <>
       <Popover>
         <PopoverTrigger asChild>
-          <Button>Settings</Button>
+          <Button size="lg" variant="outline">Practice settings</Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[300px] p-4" aria-label="Practice settings">
-          <div className="flex flex-col gap-[13px]">
+        <PopoverContent className="w-[min(320px,calc(100vw-2rem))] p-4" aria-label="Practice settings">
+          <div className="flex flex-col gap-3.5">
             <div>
-              <label className="mb-[7px] block text-[11px] font-semibold text-ink-2" id="speed-label">
+              <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2" id="speed-label">
                 Speed
               </label>
               <Select value={SPEEDS.includes(tempo) ? String(tempo) : 'custom'} onValueChange={(v) => v !== 'custom' && engine.setTempoPercent(Number(v))}>
-                <SelectTrigger aria-labelledby="speed-label" className="h-[37px]">
+                <SelectTrigger aria-labelledby="speed-label" className="h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -59,17 +59,17 @@ export function SettingsPopover({ tracks, onResetTraces, privateCount }: { track
                 </SelectContent>
               </Select>
               <div className="mt-2.5 flex items-center gap-3">
-                <span className="text-[10px] text-muted">50%</span>
+                <span className="font-mono text-[11.5px] text-muted">50%</span>
                 <Slider min={50} max={150} step={1} value={[tempo]} onValueChange={([v]) => engine.setTempoPercent(v)} thumbLabel="Playback speed" aria-valuetext={`${tempo} percent`} />
-                <span className="text-[10px] text-muted">150%</span>
+                <span className="font-mono text-[11.5px] text-muted">150%</span>
               </div>
             </div>
             <div>
-              <label className="mb-[7px] block text-[11px] font-semibold text-ink-2" id="mix-label">
+              <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2" id="mix-label">
                 What you hear
               </label>
               <Select value={mix} onValueChange={(v) => engine.setMix(v as MixMode)}>
-                <SelectTrigger aria-labelledby="mix-label" className="h-[37px]">
+                <SelectTrigger aria-labelledby="mix-label" className="h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -81,28 +81,28 @@ export function SettingsPopover({ tracks, onResetTraces, privateCount }: { track
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-center justify-between text-[11px] font-semibold text-ink-2">
+            <label className="flex min-h-[36px] cursor-pointer items-center justify-between text-[13px] font-semibold text-ink-2">
               Count-in (1 bar)
               <Switch checked={leadIn} onCheckedChange={(v) => engine.setLeadIn(v)} aria-label="One bar count-in before playback" />
             </label>
             {tracks.length > 0 && (
               <div>
-                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-ink-2">
-                  <Headphones size={12} aria-hidden /> Tracks
+                <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2">
+                  <Headphones size={14} aria-hidden /> Tracks
                 </p>
-                <ul className="flex flex-col gap-1">
+                <ul className="flex flex-col gap-1.5">
                   {tracks.map((t) => {
                     const m = trackMix[t.id] ?? { mute: false, solo: false };
                     const isolated = soloed.length === 1 && soloed[0] === t.id;
                     return (
                       <li key={t.id} className="flex items-center gap-2">
-                        <MemberShape instrument={t.instrument} size={11} />
-                        <span className="flex-1 truncate text-[11px]">{t.name}</span>
+                        <MemberShape instrument={t.instrument} size={13} />
+                        <span className="flex-1 truncate text-[13px]">{t.name}</span>
                         <button
                           aria-pressed={m.mute}
                           aria-label={`Mute ${t.name}`}
                           onClick={() => engine.setTrackMix(t.id, { mute: !m.mute })}
-                          className={cn('h-6 w-6 rounded border text-[10px] font-bold', m.mute ? 'border-drums bg-drums-soft text-drums' : 'border-line text-muted')}
+                          className={cn('h-8 w-8 rounded border text-[12px] font-bold', m.mute ? 'border-drums bg-drums-soft text-drums' : 'border-line text-muted')}
                         >
                           M
                         </button>
@@ -110,7 +110,7 @@ export function SettingsPopover({ tracks, onResetTraces, privateCount }: { track
                           aria-pressed={m.solo}
                           aria-label={`Solo ${t.name}`}
                           onClick={() => engine.setTrackMix(t.id, { solo: !m.solo })}
-                          className={cn('h-6 w-6 rounded border text-[10px] font-bold', m.solo ? 'border-brand bg-brand-50 text-brand' : 'border-line text-muted')}
+                          className={cn('h-8 w-8 rounded border text-[12px] font-bold', m.solo ? 'border-brand bg-brand-50 text-brand-700' : 'border-line text-muted')}
                         >
                           S
                         </button>
@@ -118,7 +118,7 @@ export function SettingsPopover({ tracks, onResetTraces, privateCount }: { track
                           aria-pressed={isolated}
                           aria-label={`Isolate ${t.name}`}
                           onClick={() => engine.isolate(isolated ? null : t.id)}
-                          className={cn('h-6 rounded border px-1.5 text-[10px] font-semibold', isolated ? 'border-brand bg-brand text-white' : 'border-line text-muted')}
+                          className={cn('h-8 rounded border px-2 text-[12px] font-semibold', isolated ? 'border-brand bg-brand text-white' : 'border-line text-muted')}
                         >
                           Isolate
                         </button>
@@ -128,12 +128,12 @@ export function SettingsPopover({ tracks, onResetTraces, privateCount }: { track
                 </ul>
               </div>
             )}
-            <p className="text-[10.5px] text-muted" aria-live="polite">
+            <p className="text-[12px] text-muted" aria-live="polite">
               {summary}
             </p>
-            <div className="border-t border-line pt-[13px]">
-              <button className="text-[11px] font-bold text-ink hover:text-danger" onClick={() => setConfirm(true)}>
-                Reset demo data
+            <div className="border-t border-line pt-3">
+              <button className="text-[13px] font-bold text-ink hover:text-danger" onClick={() => setConfirm(true)}>
+                Reset practice data
               </button>
             </div>
           </div>

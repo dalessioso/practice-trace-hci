@@ -1,9 +1,9 @@
 /**
- * Socket.IO client: authenticates with the Supabase JWT, joins the current band's room,
- * keeps TanStack Query caches fresh on every broadcast, tracks presence, and relays
- * band-synced loops.
+ * Socket.IO client: authenticates with the JWT, joins the current band's room,
+ * keeps TanStack Query caches fresh on every broadcast, tracks honest connection state
+ * with actionable recovery, and relays band-synced loops.
  */
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -14,14 +14,27 @@ import { qk } from '@/hooks/queries';
 import { engine } from '@/audio/engine';
 import type { PresenceMember } from './types';
 
+export type SyncState = 'connecting' | 'connected' | 'reconnecting' | 'offline';
+
 type SocketCtx = {
   socket: Socket | null;
   connected: boolean;
+  syncState: SyncState;
+  syncError: string | null;
   presence: PresenceMember[];
   setPage: (page: string, songId?: string) => void;
+  reconnect: () => void;
 };
 
-const Ctx = createContext<SocketCtx>({ socket: null, connected: false, presence: [], setPage: () => {} });
+const Ctx = createContext<SocketCtx>({
+  socket: null,
+  connected: false,
+  syncState: 'connecting',
+  syncError: null,
+  presence: [],
+  setPage: () => {},
+  reconnect: () => {},
+});
 
 type Payload = { actorId: string; bandId: string; songId?: string; [k: string]: unknown };
 
@@ -30,8 +43,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const { band, user, currentSongId } = useAppState();
   const qc = useQueryClient();
   const [socket, setSocket] = useState<Socket | null>(null);
-  const [connected, setConnected] = useState(false);
+  const [syncState, setSyncState] = useState<SyncState>('connecting');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [presence, setPresence] = useState<PresenceMember[]>([]);
+  const [attempt, setAttempt] = useState(0);
   const pageRef = useRef<{ page: string; songId?: string }>({ page: 'songs' });
   const applyingBandEvent = useRef(false);
   const songRef = useRef(currentSongId);
@@ -39,13 +54,54 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const userRef = useRef(user?.id);
   userRef.current = user?.id;
 
+  const reconnect = useCallback(() => {
+    setSyncState('reconnecting');
+    setSyncError(null);
+    setAttempt((n) => n + 1);
+  }, []);
+
   useEffect(() => {
-    if (!token) return;
-    const s = io(API_URL, { auth: { token }, addTrailingSlash: false, transports: ['websocket', 'polling'] });
+    if (!token) {
+      setSyncState('offline');
+      setSyncError('Sign in to connect band sync');
+      return;
+    }
+
+    setSyncState((prev) => (prev === 'connected' ? 'connected' : 'connecting'));
+    setSyncError(null);
+
+    const s = io(API_URL || undefined, {
+      auth: { token },
+      addTrailingSlash: false,
+      transports: ['websocket', 'polling'],
+      tryAllTransports: true,
+      reconnectionAttempts: 6,
+      reconnectionDelay: 1000,
+    });
     setSocket(s);
-    s.on('connect', () => setConnected(true));
-    s.on('disconnect', () => setConnected(false));
-    s.on('connect_error', () => setConnected(false));
+
+    s.on('connect', () => {
+      setSyncState('connected');
+      setSyncError(null);
+    });
+    s.on('disconnect', (reason) => {
+      setPresence([]);
+      if (engine.getState().loop?.band) engine.stopLoop();
+      if (reason === 'io client disconnect') {
+        setSyncState('offline');
+      } else {
+        setSyncState('reconnecting');
+      }
+    });
+    s.on('connect_error', (err) => {
+      setSyncState('offline');
+      setSyncError(err?.message === 'unauthorized' ? 'Session expired — refresh or sign in again' : 'Could not reach live band sync');
+    });
+    s.io.on('reconnect_attempt', () => setSyncState('reconnecting'));
+    s.io.on('reconnect_failed', () => {
+      setSyncState('offline');
+      setSyncError('Live band sync disconnected');
+    });
 
     const inv = (key: readonly unknown[]) => qc.invalidateQueries({ queryKey: key });
     const onTrace = (p: Payload) => {
@@ -95,7 +151,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       toast.message(`${p.actorName} started a band loop · bars ${p.startBar}–${p.endBar}`);
       applyingBandEvent.current = true;
       try {
-        void engine.loopRange(p.startBar, p.endBar, { band: true, origin: 'remote', tempoPercent: p.tempoPercent });
+        void engine.loopRange(p.startBar, p.endBar, {
+          band: true,
+          origin: 'remote',
+          startedBy: p.actorName,
+          tempoPercent: p.tempoPercent,
+        });
       } finally {
         applyingBandEvent.current = false;
       }
@@ -112,12 +173,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         toast.message(`${p.actorName} stopped the band loop`);
       }
     });
+
     return () => {
       s.disconnect();
       setSocket(null);
-      setConnected(false);
     };
-  }, [token, qc]);
+  }, [token, qc, attempt]);
+
+  const connected = syncState === 'connected';
 
   // (Re)join the band room after connecting or switching bands.
   useEffect(() => {
@@ -125,7 +188,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     socket.emit('band:join', { bandId: band.id }, () => socket.emit('presence:update', pageRef.current));
   }, [socket, connected, band?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Either musician can stop the band. Do not echo an incoming transport event.
+  // Either musician can stop the band loop. Do not echo an incoming transport event.
   useEffect(() => {
     if (!socket) return;
     let prev = engine.getState();
@@ -133,9 +196,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       const next = engine.getState();
       const was = prev.loop?.band && (prev.playing || prev.countingIn);
       const still =
-        next.loop?.band && (next.playing || next.countingIn) &&
-        next.loop.startBar === prev.loop?.startBar && next.loop.endBar === prev.loop?.endBar;
-      if (was && !still && !applyingBandEvent.current) socket.emit('loop:stop', { songId: prev.songId });
+        next.loop?.band &&
+        (next.playing || next.countingIn) &&
+        next.loop.startBar === prev.loop?.startBar &&
+        next.loop.endBar === prev.loop?.endBar;
+      if (socket.connected && was && !still && !applyingBandEvent.current) socket.emit('loop:stop', { songId: prev.songId });
       prev = next;
     });
     return () => {
@@ -148,7 +213,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     socket?.emit('presence:update', { page, songId });
   };
 
-  return <Ctx.Provider value={{ socket, connected, presence, setPage }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ socket, connected, syncState, syncError, presence, setPage, reconnect }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export const useSocket = () => useContext(Ctx);

@@ -2,7 +2,12 @@
  * Fetch wrapper for the Express API. Adds the Supabase bearer token, parses JSON,
  * and turns error responses into ApiError with the server's message and field details.
  */
-export const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000').replace(/\/$/, '');
+const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+export const API_URL = configuredApiUrl
+  ? configuredApiUrl.replace(/\/$/, '')
+  : !import.meta.env.DEV
+    ? ''
+    : 'http://localhost:4000';
 
 let tokenGetter: () => string | null = () => null;
 let onUnauthorized: () => void = () => {};

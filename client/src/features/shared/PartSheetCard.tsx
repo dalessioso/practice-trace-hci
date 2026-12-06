@@ -31,22 +31,28 @@ export function PartSheetCard({
   startBar,
   endBar,
   currentBar,
+  selectedBar,
+  playbackPositionQ,
   markers,
   loop,
   active = true,
   pageable,
   headerExtra,
+  onBarSelect,
 }: {
   song: Song;
   track: Track | undefined;
   startBar: number;
   endBar: number;
   currentBar?: number;
+  selectedBar?: number;
+  playbackPositionQ?: number;
   markers?: SheetMarker[];
   loop?: { startBar: number; endBar: number } | null;
   active?: boolean;
   pageable?: boolean;
   headerExtra?: React.ReactNode;
+  onBarSelect?: (bar: number) => void;
 }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -59,10 +65,23 @@ export function PartSheetCard({
     if (!editing) setRange({ start: startBar, end: endBar });
   }, [startBar, endBar, editing]);
 
+  const trackId = track?.id;
+  useEffect(() => {
+    return () => {
+      if (trackId) engine.previewNotes(song.id, trackId, null);
+    };
+  }, [song.id, trackId]);
+
   const save = useMutation({
     mutationFn: (notes: Note[]) => api<Track>(`/songs/${song.id}/tracks/${track!.id}`, { method: 'PATCH', body: { notes } }),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: qk.song(song.id) });
+    onSuccess: (saved) => {
+      const latest = qc.setQueryData<Song>(qk.song(song.id), current => current && ({
+        ...current,
+        tracks: current.tracks.map(part => part.id === saved.id ? saved : part),
+      }));
+      if (latest && engine.getState().songId === latest.id) engine.load(latest);
+      engine.previewNotes(song.id, saved.id, null);
+      void qc.invalidateQueries({ queryKey: qk.song(song.id) });
       toast.success('Notes saved — your band sees the update live');
       setEditing(false);
       setDraft(null);
@@ -82,27 +101,27 @@ export function PartSheetCard({
 
   return (
     <section className="card" aria-labelledby={`sheet-${track?.id ?? 'none'}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-[14px] pt-[18px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3.5 pt-4.5">
         <div>
-          <p className="eyebrow text-[9.5px]">{track ? `${label} part` : 'No part'}</p>
-          <h2 id={`sheet-${track?.id ?? 'none'}`} className="mt-[3px] text-[18px] font-extrabold tracking-[-0.02em]">
-            Note sheet · bars {range.start}–{range.end}
+          <p className="eyebrow">{track ? `${label} part` : 'No part'}</p>
+          <h2 id={`sheet-${track?.id ?? 'none'}`} className="mt-0.5 text-[18px] font-bold tracking-[-0.015em] text-ink tabular-nums">
+            Bars {range.start}–{range.end}
           </h2>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {headerExtra}
           {(pageable || editing) && (
             <div className="flex items-center gap-1">
-              <Button size="icon" variant="ghost" aria-label="Previous bars" onClick={() => page(-1)} disabled={range.start <= 1}>
-                <ChevronLeft size={15} aria-hidden />
+              <Button size="icon" variant="outline" aria-label="Previous bars" onClick={() => page(-1)} disabled={range.start <= 1}>
+                <ChevronLeft size={16} aria-hidden />
               </Button>
-              <Button size="icon" variant="ghost" aria-label="Next bars" onClick={() => page(1)} disabled={range.end >= song.barCount}>
-                <ChevronRight size={15} aria-hidden />
+              <Button size="icon" variant="outline" aria-label="Next bars" onClick={() => page(1)} disabled={range.end >= song.barCount}>
+                <ChevronRight size={16} aria-hidden />
               </Button>
             </div>
           )}
           {track && (
-            <label className="flex items-center gap-2 text-[11px] font-semibold text-ink-2">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-page px-3 text-[13px] font-semibold text-ink-2 hover:bg-white">
               Edit notes
               <Switch
                 checked={editing}
@@ -110,7 +129,6 @@ export function PartSheetCard({
                   if (!on && dirty) return void toast.message('Save or discard your note changes first');
                   setEditing(on);
                   setDraft(null);
-                  if (on) engine.pause();
                 }}
                 aria-label="Edit notes"
               />
@@ -119,33 +137,36 @@ export function PartSheetCard({
         </div>
       </div>
       {editing && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft bg-page/60 px-5 py-2.5">
-          <div className="flex items-center gap-2" role="group" aria-label="New note length">
-            <span className="text-[11px] font-semibold text-ink-2">New note</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft bg-page/60 px-5 py-3">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="New note length">
+            <span className="text-[12.5px] font-semibold text-ink-2">New note</span>
             {DURATIONS.map((d) => (
               <button
                 key={d.value}
                 aria-pressed={duration === d.value}
                 aria-label={`${d.name} note`}
                 onClick={() => setDuration(d.value)}
-                className={cn('h-7 w-9 rounded-md border text-[11px] font-semibold', duration === d.value ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-white')}
+                className={cn('min-h-[40px] min-w-[44px] rounded-md border px-2 text-[12.5px] font-semibold', duration === d.value ? 'border-brand bg-brand-50 text-brand-700' : 'border-line bg-white')}
               >
                 {d.label}
               </button>
             ))}
-            <span className="ml-2 hidden text-[11px] text-muted lg:inline">Click the staff to add · select a note, then ↑↓ pitch, ←→ move, Delete remove</span>
+            <span className="ml-2 hidden text-[12px] text-muted lg:inline">Click the staff to add · select a note, then ↑↓ pitch, ←→ move, Delete remove</span>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="ghost" disabled={!dirty} onClick={() => setDraft(null)}>
+            <Button size="md" variant="ghost" disabled={!dirty || save.isPending} onClick={() => {
+              setDraft(null);
+              if (track) engine.previewNotes(song.id, track.id, null);
+            }}>
               Discard
             </Button>
-            <Button size="sm" variant="primary" disabled={!dirty || save.isPending} onClick={() => draft && save.mutate(draft)}>
+            <Button size="md" variant="primary" disabled={!dirty || save.isPending} onClick={() => draft && save.mutate(draft)}>
               {save.isPending ? 'Saving…' : 'Save notes'}
             </Button>
           </div>
         </div>
       )}
-      <div className="border-t border-line px-[22px] pb-5 pt-[14px]">
+      <div className="border-t border-line px-4 pb-5 pt-3.5 sm:px-5">
         {track ? (
           <NoteSheet
             ariaLabel={`${label} note sheet, bars ${range.start} to ${range.end}`}
@@ -155,13 +176,22 @@ export function PartSheetCard({
             endBar={range.end}
             beatsPerBar={beatsPerBar}
             timeSignature={song.timeSignature}
-            currentBar={editing ? undefined : currentBar}
-            loop={editing ? null : loop}
-            markers={editing ? [] : markers}
+            currentBar={currentBar}
+            selectedBar={selectedBar}
+            playbackPositionQ={playbackPositionQ}
+            loop={loop}
+            markers={markers}
             cues={song.cues}
             editable={editing}
-            onChange={setDraft}
-            onBarClick={(b) => engine.seekToBar(b)}
+            onChange={(notes, changedNote) => {
+              if (save.isPending) return;
+              setDraft(notes);
+              engine.previewNotes(song.id, track.id, notes, changedNote);
+            }}
+            onBarClick={(b) => {
+              engine.seekToBar(b);
+              onBarSelect?.(b);
+            }}
             newNoteDuration={duration}
           />
         ) : (

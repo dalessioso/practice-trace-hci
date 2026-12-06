@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { TopBar } from './TopBar';
-import { Sidebar } from './Sidebar';
+import { Sidebar, MobileNavStrip } from './Sidebar';
 import { TransportBar } from './TransportBar';
 import { useAppState } from '@/lib/appState';
 import { useSong } from '@/hooks/queries';
@@ -29,14 +29,15 @@ export function AppShell() {
   }, [pathname]);
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-[12px] focus:font-semibold">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-[13px] focus:font-semibold">
         Skip to content
       </a>
       <TopBar />
       <div className="flex min-h-0 flex-1">
         <Sidebar />
         <main ref={mainRef} id="main" className="min-w-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none focus-visible:outline-none" tabIndex={-1}>
-          <div className="px-4 pb-12 pt-8 md:px-10 md:pt-[44px]">
+          <div className="mx-auto max-w-[1280px] px-4 pb-12 pt-4 md:px-10 md:pt-8">
+            <MobileNavStrip />
             <Suspense fallback={<LoadingCard label="Loading page" />}>
               <Outlet />
             </Suspense>

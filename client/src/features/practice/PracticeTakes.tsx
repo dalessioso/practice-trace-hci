@@ -157,55 +157,59 @@ export function PracticeTakes({
     <section className="card p-5" aria-label="Practice recordings">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold">Record a practice take</h2>
-          <p className="text-sm text-muted">
-            {INSTRUMENTS[instrument].label} · {sectionAt(song.sections, at)?.name ?? song.title} ·
-            Bar {at}
+          <h3 className="text-[17px] font-bold tracking-[-0.015em] text-ink">Practice recordings</h3>
+          <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+            Private · {INSTRUMENTS[instrument].label} · {sectionAt(song.sections, at)?.name ?? song.title} · Bar {at}
           </p>
         </div>
         {!draft &&
           (phase === 'recording' ? (
-            <Button onClick={() => recorder.current?.stop()}>Stop · {seconds(elapsed)}s</Button>
+            <Button size="lg" variant="danger" onClick={() => recorder.current?.stop()}>
+              Stop recording · {seconds(elapsed)}s
+            </Button>
           ) : (
-            <Button disabled={phase !== 'idle'} onClick={start}>
-              <Mic size={16} />
+            <Button size="lg" variant="outline" disabled={phase !== 'idle'} onClick={start}>
+              <Mic size={16} aria-hidden />
               {phase === 'requesting' ? 'Waiting for microphone…' : 'Record take'}
             </Button>
           ))}
       </div>
       {draft && (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-page p-3">
           <Player blob={draft.audio} />
-          <Button disabled={phase === 'saving'} onClick={save}>
+          <Button size="lg" variant="primary" disabled={phase === 'saving'} onClick={save}>
             {phase === 'saving' ? 'Saving…' : 'Save take and mark bar'}
           </Button>
-          <Button variant="ghost" disabled={phase === 'saving'} onClick={() => setDraft(null)}>
+          <Button size="lg" variant="ghost" disabled={phase === 'saving'} onClick={() => setDraft(null)}>
             Discard take
           </Button>
         </div>
       )}
       {problem && (
-        <p role="alert" className="mt-2 text-sm text-danger">
+        <p role="alert" className="mt-3 text-[13px] font-medium text-danger">
           {problem}
         </p>
       )}
-      {takes.error && <button onClick={() => takes.refetch()}>Couldn’t load takes · Retry</button>}
+      {takes.error && (
+        <button className="mt-2 text-[13px] font-semibold text-brand hover:underline" onClick={() => takes.refetch()}>
+          Couldn’t load takes · Retry
+        </button>
+      )}
       {!!takes.data?.length && (
-        <details className="mt-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <details className="mt-4 border-t border-line pt-3">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-[13.5px] font-semibold text-ink">
             My recordings ({takes.data.length})
           </summary>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-2 space-y-2.5">
             {takes.data.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 text-sm">
-                <span>
-                  {INSTRUMENTS[t.instrument].label} · {t.sectionName} · Bar {t.bar} ·{' '}
-                  {seconds(t.durationMs)}s
+              <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line-soft bg-page px-3 py-2 text-[13px]">
+                <span className="font-medium text-ink-2 tabular-nums">
+                  {INSTRUMENTS[t.instrument].label} · {t.sectionName} · Bar {t.bar} · {seconds(t.durationMs)}s
                 </span>
                 {playback?.id === t.id ? (
                   <Player blob={playback.blob} />
                 ) : (
-                  <Button variant="ghost" onClick={() => listen(t.id)}>
+                  <Button size="lg" variant="soft" onClick={() => listen(t.id)}>
                     Listen to take
                   </Button>
                 )}

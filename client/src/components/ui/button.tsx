@@ -4,12 +4,12 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         primary: 'bg-brand text-white hover:bg-brand-600 shadow-[var(--shadow-brand)]',
-        soft: 'bg-brand-50 text-brand-700 border border-brand-100 hover:bg-brand-100',
+        soft: 'bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100',
         outline: 'bg-white text-ink border border-line hover:bg-page',
         ghost: 'text-ink-2 hover:bg-chip',
         link: 'text-brand font-bold hover:underline underline-offset-2 px-0',
@@ -17,10 +17,10 @@ const buttonVariants = cva(
         'danger-ghost': 'text-danger hover:bg-danger-50',
       },
       size: {
-        sm: 'h-8 px-3 text-[12px]',
-        md: 'h-[37px] px-4 text-[12px]',
-        lg: 'h-10 px-4 text-[13px]',
-        icon: 'h-8 w-8 p-0',
+        sm: 'min-h-[36px] px-3 text-[13px]',
+        md: 'min-h-[40px] px-4 text-[13.5px]',
+        lg: 'min-h-[44px] px-5 text-[14px]',
+        icon: 'min-h-[40px] min-w-[40px] p-0',
       },
     },
     defaultVariants: { variant: 'outline', size: 'md' },

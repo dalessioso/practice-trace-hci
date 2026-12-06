@@ -52,7 +52,7 @@ export function TraceEditor({
         </div>
       </div>
       <fieldset>
-        <legend className="mb-1.5 text-[11px] font-semibold text-ink-2">What was hard?</legend>
+        <legend className="mb-1.5 text-[12.5px] font-semibold text-ink-2">Focus area</legend>
         <div className="flex flex-wrap gap-1.5">
           {DIFFICULTIES.map((d) => {
             const on = difficulty === d.value;
@@ -62,7 +62,7 @@ export function TraceEditor({
                 key={d.value}
                 aria-pressed={on}
                 onClick={() => setDifficulty(on ? null : d.value)}
-                className={cn('h-7 rounded-md border px-2.5 text-[11px] font-semibold transition-colors', on ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2 hover:bg-page')}
+                className={cn('min-h-[36px] rounded-md border px-3 text-[12.5px] font-semibold transition-colors', on ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2 hover:bg-page')}
               >
                 {d.label}
               </button>
@@ -71,7 +71,7 @@ export function TraceEditor({
         </div>
       </fieldset>
       <div className="flex flex-col gap-1">
-        <label htmlFor={`note-${trace.id}`} className="text-[11px] font-semibold text-ink-2">
+        <label htmlFor={`note-${trace.id}`} className="text-[12.5px] font-semibold text-ink-2">
           Note <span className="font-normal text-muted">(optional)</span>
         </label>
         <Textarea
@@ -79,20 +79,20 @@ export function TraceEditor({
           rows={2}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="e.g. rushing the syncopation"
+          placeholder="e.g. Wait for the kick before the guitar enters."
           aria-invalid={tooLong || undefined}
           aria-describedby={tooLong ? `note-err-${trace.id}` : undefined}
         />
         {tooLong && (
-          <p id={`note-err-${trace.id}`} role="alert" className="text-[11px] text-danger">
+          <p id={`note-err-${trace.id}`} role="alert" className="text-[12px] text-danger">
             Keep notes under 500 characters ({note.length})
           </p>
         )}
       </div>
-      <label className="flex items-center justify-between gap-3 rounded-lg bg-page px-3 py-2">
+      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-page px-3 py-2.5">
         <span>
-          <span className="block text-[11px] font-semibold">Share with band</span>
-          <span className="block text-[10px] text-muted">Shared traces appear in Rehearsal</span>
+          <span className="block text-[13px] font-semibold text-ink">Share with band</span>
+          <span className="block text-[12px] text-muted">Shared notes appear in Rehearsal</span>
         </span>
         <Switch checked={isShared} onCheckedChange={setShared} aria-label="Share this trace with the band" />
       </label>

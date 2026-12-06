@@ -117,7 +117,7 @@ export function useTraceMutations(songId: string, bandId?: string) {
       mutationFn: (body: { bar: number; beat: number; difficulty?: Difficulty | null; note?: string | null; isShared?: boolean }) =>
         api<Trace>(`/songs/${songId}/traces`, { body }),
       onSuccess: (t) => {
-        qc.setQueryData<Trace[]>(mineKey, (old) => (old ? [t, ...old] : [t]));
+        qc.setQueryData<Trace[]>(mineKey, (old) => (old ? [t, ...old.filter((x) => x.id !== t.id)] : [t]));
         invalidate();
       },
     }),

@@ -10,7 +10,17 @@ import { parseTimeSignature } from '@/lib/music';
  * Whole-song overview: section headers, bar grid, the user's trace dots and the playhead.
  * The grid is a slider: click/drag or use arrow keys (←/→ one bar, PageUp/PageDown 8 bars) to seek.
  */
-export function PracticeTimeline({ barCount, sections, traces, timeSignature }: { barCount: number; sections: Section[]; traces: Trace[]; timeSignature: string }) {
+export function PracticeTimeline({
+  barCount,
+  sections,
+  traces,
+  timeSignature,
+}: {
+  barCount: number;
+  sections: Section[];
+  traces: Trace[];
+  timeSignature: string;
+}) {
   const positionQ = useEngine((s) => s.positionQ);
   const bar = useEngine((s) => s.bar);
   const loop = useEngine((s) => s.loop);
@@ -43,6 +53,12 @@ export function PracticeTimeline({ barCount, sections, traces, timeSignature }: 
 
   return (
     <div>
+      <div className="mb-2 flex items-center justify-between text-[13px] text-muted">
+        <span>Click a section or bar to jump</span>
+        <span className="font-mono font-semibold tabular-nums text-ink-2">
+          Bar {bar} of {barCount}
+        </span>
+      </div>
       <SectionRow sections={sections} barCount={barCount} onSelect={(s) => engine.seekToBar(s.startBar)} />
       <div
         ref={ref}
@@ -61,31 +77,47 @@ export function PracticeTimeline({ barCount, sections, traces, timeSignature }: 
         }}
         onPointerMove={(e) => dragging.current && seekFromPointer(e)}
         onPointerUp={() => (dragging.current = false)}
-        className="relative h-[51px] cursor-pointer touch-none overflow-visible rounded-b-[4px] bg-[#f7f7fa]"
+        className="relative h-[56px] cursor-pointer touch-none overflow-visible rounded-b-[6px] border border-t-0 border-line bg-page"
       >
-        <div aria-hidden className="absolute inset-y-0 left-0 bg-brand-50" style={{ width: `${pct}%` }} />
+        <div aria-hidden className="absolute inset-y-0 left-0 bg-brand-50/75" style={{ width: `${pct}%` }} />
         {loop && (
           <div
             aria-hidden
-            className="absolute inset-y-0 border-x-2 border-brand-200 bg-brand-100/60"
-            style={{ left: `${((loop.startBar - 1) / barCount) * 100}%`, width: `${((loop.endBar - loop.startBar + 1) / barCount) * 100}%` }}
+            className="absolute inset-y-0 border-x-2 border-brand-200 bg-brand-100/65"
+            style={{
+              left: `${((loop.startBar - 1) / barCount) * 100}%`,
+              width: `${((loop.endBar - loop.startBar + 1) / barCount) * 100}%`,
+            }}
           />
         )}
         <BarTicks barCount={barCount} className="absolute inset-0" />
         {traces.map((t) => (
-          <span
+          <button
             key={t.id}
-            aria-hidden
-            className="absolute bottom-[8px] h-[7px] w-[7px] -translate-x-1/2 rounded-full border-[1.5px] border-white bg-guitar shadow-[0_0_0_1px_var(--color-brand-200)]"
-            style={{ left: `${(((t.bar - 1) * beatsPerBar + (t.beat - 0.5)) / (barCount * beatsPerBar)) * 100}%`, background: t.isShared ? 'var(--color-brand)' : 'var(--color-brand-200)' }}
-            title={`Bar ${t.bar}, beat ${t.beat}`}
-          />
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              engine.seekToTrace(t.bar, t.beat);
+            }}
+            aria-label={`Jump to bar ${t.bar}, beat ${t.beat}${t.isShared ? ' (shared)' : ' (private)'}`}
+            title={`Bar ${t.bar}, beat ${t.beat}${t.isShared ? ' (shared)' : ' (private)'}`}
+            className="absolute bottom-[4px] flex h-[24px] w-[24px] -translate-x-1/2 items-center justify-center rounded-full focus-visible:outline-2"
+            style={{
+              left: `${(((t.bar - 1) * beatsPerBar + (t.beat - 0.5)) / (barCount * beatsPerBar)) * 100}%`,
+            }}
+          >
+            <span
+              aria-hidden
+              className="h-[10px] w-[10px] rounded-full border-2 border-white shadow-[0_0_0_1px_var(--color-line)]"
+              style={{ background: t.isShared ? 'var(--color-brand)' : 'var(--color-ink-2)' }}
+            />
+          </button>
         ))}
-        <div aria-hidden className="absolute -top-[10px] bottom-0 w-[2px] -translate-x-1/2 bg-brand" style={{ left: `${pct}%` }}>
-          <span className="absolute -left-[5px] top-0 h-3 w-3 rounded-full border-2 border-white bg-brand shadow" />
+        <div aria-hidden className="pointer-events-none absolute -top-[8px] bottom-0 w-[2px] -translate-x-1/2 bg-brand" style={{ left: `${pct}%` }}>
+          <span className="absolute -left-[6px] top-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-brand shadow" />
         </div>
       </div>
-      <div className="mt-[6px] flex justify-between text-[9px] text-muted">
+      <div className="mt-1.5 flex justify-between font-mono text-[12px] text-muted tabular-nums">
         <span>Bar 1</span>
         <span>Bar {barCount}</span>
       </div>

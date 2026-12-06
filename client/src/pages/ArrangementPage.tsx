@@ -248,7 +248,7 @@ export function ArrangementPage() {
           <label htmlFor="version-label" className="sr-only">
             Version label
           </label>
-          <Input id="version-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Version label (optional)" maxLength={80} className="h-[37px] w-[210px]" />
+          <Input id="version-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Version label (optional)" maxLength={80} className="h-[40px] w-full sm:w-[220px]" />
           {dirty && (
             <Button
               variant="ghost"
@@ -318,7 +318,7 @@ export function ArrangementPage() {
             </div>
             <div className="border-t border-line px-5 pb-5 pt-4">
               <SectionRow sections={previewSections} barCount={song.barCount} />
-              <div className="mt-4 grid grid-cols-[1fr_80px_80px_32px] gap-x-3 gap-y-1 text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
+              <div className="mt-4 grid grid-cols-[1fr_68px_68px_36px] gap-x-2 gap-y-1 text-[11px] font-bold uppercase tracking-[0.08em] text-muted sm:grid-cols-[1fr_84px_84px_38px] sm:gap-x-3">
                 <span>Name</span>
                 <span>Start bar</span>
                 <span>End bar</span>
@@ -326,7 +326,7 @@ export function ArrangementPage() {
               </div>
               <ul>
                 {draft.sections.map((s, i) => (
-                  <li key={s.key} className="grid grid-cols-[1fr_80px_80px_32px] items-start gap-x-3 py-1.5">
+                  <li key={s.key} className="grid grid-cols-[1fr_68px_68px_36px] items-start gap-x-2 py-1.5 sm:grid-cols-[1fr_84px_84px_38px] sm:gap-x-3">
                     {(['name', 'startBar', 'endBar'] as const).map((f) => {
                       const id = `sections.${s.key}.${f}`;
                       const msg = showErr(id);
@@ -340,14 +340,14 @@ export function ArrangementPage() {
                             onChange={(e) => set({ sections: draft.sections.map((x) => (x.key === s.key ? { ...x, [f]: e.target.value } : x)) })}
                             aria-invalid={!!msg || undefined}
                             aria-describedby={msg ? `${id}-err` : undefined}
-                            className="h-8"
+                            className="h-9"
                           />
                           <Err id={`${id}-err`} msg={msg} />
                         </div>
                       );
                     })}
-                    <Button size="icon" variant="ghost" className="text-subtle hover:text-danger" aria-label={`Remove section ${s.name || i + 1}`} onClick={() => set({ sections: draft.sections.filter((x) => x.key !== s.key) })}>
-                      <Trash2 size={13} aria-hidden />
+                    <Button size="icon" variant="ghost" className="text-muted hover:text-danger" aria-label={`Remove section ${s.name || i + 1}`} onClick={() => set({ sections: draft.sections.filter((x) => x.key !== s.key) })}>
+                      <Trash2 size={14} aria-hidden />
                     </Button>
                   </li>
                 ))}
@@ -433,18 +433,18 @@ export function ArrangementPage() {
                   const barId = `cues.${c.key}.bar`;
                   const textId = `cues.${c.key}.text`;
                   return (
-                    <li key={c.key} className="grid grid-cols-[72px_1fr_auto_32px] items-start gap-3 border-b border-line-soft py-2 last:border-0">
-                      <div>
-                        <Input aria-label="Cue bar" inputMode="numeric" value={c.bar} maxLength={4} onChange={(e) => set({ cues: draft.cues.map((x) => (x.key === c.key ? { ...x, bar: e.target.value } : x)) })} aria-invalid={!!showErr(barId) || undefined} className="h-8" />
+                    <li key={c.key} className="flex flex-wrap items-start gap-2.5 border-b border-line-soft py-2.5 last:border-0 sm:grid sm:grid-cols-[76px_1fr_auto_38px] sm:gap-3">
+                      <div className="w-[76px]">
+                        <Input aria-label="Cue bar" inputMode="numeric" value={c.bar} maxLength={4} onChange={(e) => set({ cues: draft.cues.map((x) => (x.key === c.key ? { ...x, bar: e.target.value } : x)) })} aria-invalid={!!showErr(barId) || undefined} className="h-9" />
                         <Err id={`${barId}-err`} msg={showErr(barId)} />
                       </div>
-                      <div>
-                        <Input aria-label="Cue text" value={c.text} maxLength={200} placeholder="e.g. Watch Sam for the count-in" onChange={(e) => set({ cues: draft.cues.map((x) => (x.key === c.key ? { ...x, text: e.target.value } : x)) })} aria-invalid={!!showErr(textId) || undefined} className="h-8" />
+                      <div className="min-w-[160px] flex-1">
+                        <Input aria-label="Cue text" value={c.text} maxLength={200} placeholder="e.g. Watch Sam for the count-in" onChange={(e) => set({ cues: draft.cues.map((x) => (x.key === c.key ? { ...x, text: e.target.value } : x)) })} aria-invalid={!!showErr(textId) || undefined} className="h-9" />
                         <Err id={`${textId}-err`} msg={showErr(textId)} />
                       </div>
-                      <span className="self-center text-[10.5px] text-muted">{c.author ?? 'You (unsaved)'}</span>
-                      <Button size="icon" variant="ghost" className="text-subtle hover:text-danger" aria-label={`Remove cue at bar ${c.bar}`} onClick={() => set({ cues: draft.cues.filter((x) => x.key !== c.key) })}>
-                        <Trash2 size={13} aria-hidden />
+                      <span className="self-center text-[12px] text-muted">{c.author ?? 'You (unsaved)'}</span>
+                      <Button size="icon" variant="ghost" className="text-muted hover:text-danger" aria-label={`Remove cue at bar ${c.bar}`} onClick={() => set({ cues: draft.cues.filter((x) => x.key !== c.key) })}>
+                        <Trash2 size={14} aria-hidden />
                       </Button>
                     </li>
                   );

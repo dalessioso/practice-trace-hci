@@ -11,10 +11,10 @@ export function SongsPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Your band</p>
-          <h1 className="page-title mt-[5px]">Songs</h1>
+          <h1 className="page-title">Songs</h1>
+          {band && <p className="mt-1 text-[13.5px] text-muted">{band.name}</p>}
         </div>
         {band && songs.length > 0 && <ImportSongButton />}
       </div>
