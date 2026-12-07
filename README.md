@@ -4,7 +4,9 @@ Choose a passage in a song, practice it alone, and share the bars your band shou
 
 ## Class demo
 
-Open [the hosted practice room](https://practice-trace-hci.vercel.app/practice) and sign in with a class demo account.
+The [interactive demo](https://practice-trace-hci.vercel.app/demo) opens *Cold Morning* at the bridge. Visitors can mark a bar, share it with the sample band, and loop it in rehearsal. Demo marks stay in the visitor’s tab. The presentation QR opens this demo for signed-out visitors and the song library for signed-in musicians.
+
+For a multi-person rehearsal or a microphone recording, open [the hosted practice room](https://practice-trace-hci.vercel.app/practice) and sign in with a band account.
 
 1. As Maya on guitar, choose **Bridge** in *Cold Morning*. At bar 57, type “Come in with the kick after the break” and select **Save trace**. The new note appears first under **My traces**. During playback, **M** drops a mark you can annotate later.
 2. Turn on **Share with band** for that trace. Select **View in rehearsal** to see Maya’s words next to the bar and loop it with the band. In a second browser signed in as Jordan, open **Rehearsal → Read shared traces** to find the same note.

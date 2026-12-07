@@ -51,8 +51,17 @@ function changes(draft: Draft, saved: Trace): Partial<Fields> {
 
 export function TraceComposer({ song }: { song: Song }) {
   const { create, update } = useTraceMutations(song.id, song.bandId);
-  const createTrace = create.mutateAsync;
-  const updateTrace = update.mutateAsync;
+  return <TraceComposerForm song={song} createTrace={create.mutateAsync} updateTrace={update.mutateAsync}
+    saving={create.isPending || update.isPending} rehearsalLink={(bar) => `/songs/${song.id}/rehearsal/${bar}-${bar}`} />;
+}
+
+export function TraceComposerForm({ song, createTrace, updateTrace, saving, rehearsalLink }: {
+  song: Pick<Song, 'title' | 'barCount' | 'timeSignature' | 'sections'>;
+  createTrace: (fields: Fields) => Promise<Trace>;
+  updateTrace: (patch: Partial<Fields> & { id: string }) => Promise<Trace>;
+  saving?: boolean;
+  rehearsalLink: (bar: number, beat: number) => string;
+}) {
   const liveBar = useEngine((s) => s.bar);
   const liveBeat = useEngine((s) => s.beat);
   const playing = useEngine((s) => s.playing);
@@ -312,11 +321,6 @@ export function TraceComposer({ song }: { song: Song }) {
                 className="min-h-[44px] flex-1 bg-white text-[15px]"
               />
               <div className="flex flex-wrap items-center gap-2">
-                {mark.status === 'dirty' && (
-                  <Button type="submit" size="lg" variant="outline" disabled={create.isPending || update.isPending}>
-                    Save note
-                  </Button>
-                )}
                 {mark.status === 'error' && (
                   <Button
                     type="button"
@@ -345,9 +349,14 @@ export function TraceComposer({ song }: { song: Song }) {
                     </>
                   )}
                 </Button>
+                {mark.status === 'dirty' && (
+                  <Button type="submit" size="lg" variant="outline" disabled={saving}>
+                    Save note
+                  </Button>
+                )}
                 {mark.isShared && mark.savedIsShared && mark.id && (
                   <Link
-                    to={`/songs/${song.id}/rehearsal/${mark.bar}-${mark.bar}`}
+                    to={rehearsalLink(mark.bar, mark.beat)}
                     className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[13.5px] font-bold text-brand-700 hover:bg-brand-50 whitespace-nowrap"
                   >
                     Open bar {mark.bar} in Rehearsal <ArrowRight size={15} aria-hidden />

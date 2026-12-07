@@ -10,7 +10,7 @@
  */
 import { PrismaClient, type Instrument, type Prisma } from '@prisma/client';
 import { createClient } from '@supabase/supabase-js';
-import { durationFor, generateDemoPart } from '../src/lib/music.js';
+import { COLD_MORNING_SECTIONS, durationFor, generateDemoPart } from '../src/lib/music.js';
 
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
@@ -22,14 +22,6 @@ const MEMBERS: { key: string; name: string; instrument: Instrument; uuid: string
   { key: 'priya', name: 'Priya', instrument: 'KEYS', uuid: '00000000-0000-4000-8000-000000000004' },
 ];
 
-const COLD_MORNING_SECTIONS = [
-  { name: 'Intro', startBar: 1, endBar: 8 },
-  { name: 'Verse 1', startBar: 9, endBar: 24 },
-  { name: 'Chorus', startBar: 25, endBar: 40 },
-  { name: 'Verse 2', startBar: 41, endBar: 56 },
-  { name: 'Bridge', startBar: 57, endBar: 64 },
-  { name: 'Final chorus', startBar: 65, endBar: 80 },
-];
 const SATELLITES_SECTIONS = [
   { name: 'Intro', startBar: 1, endBar: 8 },
   { name: 'Verse 1', startBar: 9, endBar: 24 },

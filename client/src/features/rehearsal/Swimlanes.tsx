@@ -11,24 +11,25 @@ import { parseTimeSignature } from '@/lib/music';
 import type { BandMember, Section, Trace } from '@/lib/types';
 
 /** One lane per band member with their shared notes plotted by bar and beat. */
-export function Swimlanes({
-  songId,
-  members,
-  traces,
-  sections,
-  barCount,
-  timeSignature,
-}: {
-  songId: string;
+type LaneData = {
   members: BandMember[];
   traces: Trace[];
   sections: Section[];
   barCount: number;
   timeSignature: string;
+};
+
+export function Swimlanes({ songId, ...data }: LaneData & { songId: string }) {
+  const { user } = useAppState();
+  return <RehearsalLanes {...data} viewerId={user?.id}
+    passagePath={(start, end) => `/songs/${songId}/rehearsal/${start}-${end}`} />;
+}
+
+export function RehearsalLanes({ members, traces, sections, barCount, timeSignature, viewerId, passagePath }: LaneData & {
+  viewerId?: string;
+  passagePath: (start: number, end: number, beat?: number) => string;
 }) {
   const navigate = useNavigate();
-  const { user } = useAppState();
-  const passagePath = (start: number, end: number) => `/songs/${songId}/rehearsal/${start}-${end}`;
   const openSection = (section: Section) => {
     engine.seekToBar(section.startBar);
     navigate(passagePath(section.startBar, section.endBar));
@@ -53,7 +54,7 @@ export function Swimlanes({
         <ul className="mt-2" aria-label="Shared rehearsal notes by band member">
           {sorted.map((m) => {
             const mine = traces.filter((t) => t.userId === m.userId);
-            const isMe = m.userId === user?.id;
+            const isMe = m.userId === viewerId;
             return (
               <li
                 key={m.id}
@@ -113,7 +114,7 @@ export function Swimlanes({
                     return (
                       <Tooltip key={t.id} content={label} side="top">
                         <Link
-                          to={passagePath(t.bar, t.bar)}
+                          to={passagePath(t.bar, t.bar, t.beat)}
                           aria-label={label}
                           onClick={() => engine.seekToTrace(t.bar, t.beat)}
                           className="absolute top-1/2 flex h-[28px] w-[28px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md transition-transform hover:scale-125 focus-visible:scale-125"

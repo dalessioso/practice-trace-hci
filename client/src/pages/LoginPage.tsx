@@ -177,6 +177,9 @@ export function LoginPage() {
           </p>
         </form>
       )}
+      <div className="mt-5 border-t border-line pt-4 text-center text-[13px] text-muted">
+        Just exploring? <Link to="/demo" className="inline-flex min-h-11 items-center font-bold text-brand hover:underline">Try the demo</Link>
+      </div>
     </AuthLayout>
   );
 }

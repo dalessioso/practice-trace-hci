@@ -16,6 +16,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SongsPage } from './pages/SongsPage';
 import { JoinInvitePage } from './pages/JoinInvitePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+const DemoPage = lazy(() => import('./pages/DemoPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const BandsPage = lazy(() => import('./pages/BandsPage').then((m) => ({ default: m.BandsPage })));
 const ArrangementPage = lazy(() => import('./pages/ArrangementPage').then((m) => ({ default: m.ArrangementPage })));
@@ -36,11 +37,12 @@ function FullScreenLoader({ label }: { label: string }) {
   );
 }
 
-/** Redirects to /login (preserving the destination) when signed out. */
+/** The public QR and home open the sample. Private links retain their sign-in destination. */
 function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const location = useLocation();
   if (status === 'loading') return <FullScreenLoader label="Signing you in" />;
+  if (status === 'anon' && /^\/(songs\/?)?$/.test(location.pathname)) return <Navigate to="/demo" replace />;
   if (status === 'anon') return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return <>{children}</>;
 }
@@ -104,6 +106,7 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/demo" element={<Suspense fallback={<FullScreenLoader label="Opening the sample song" />}><DemoPage /></Suspense>} />
         <Route path="/style-guide" element={<StyleSheet />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/confirm-email" element={<ConfirmationPage />} />

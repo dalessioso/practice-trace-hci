@@ -17,6 +17,14 @@ export type Note = {
 
 export type SectionLike = { name: string; startBar: number; endBar: number };
 
+export const COLD_MORNING_SECTIONS = [
+  { name: 'Intro', startBar: 1, endBar: 8 },
+  { name: 'Verse 1', startBar: 9, endBar: 24 },
+  { name: 'Chorus', startBar: 25, endBar: 40 },
+  { name: 'Verse 2', startBar: 41, endBar: 56 },
+  { name: 'Bridge', startBar: 57, endBar: 64 },
+  { name: 'Final chorus', startBar: 65, endBar: 80 },
+];
 /** Parses "4/4" into numerator/denominator. */
 export function parseTimeSignature(ts: string): { beatsPerBar: number; beatUnit: number } {
   const [n, d] = ts.split('/').map(Number);
