@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6f0">
+  <meta name="description" content="{{ site.description | escape }}">
+  <meta property="og:title" content="{{ page.title | escape }} · Sebastian D’Alessio">
+  <meta property="og:description" content="{{ page.subtitle | escape }}">
+  <meta property="og:type" content="article">
+  <title>{{ page.title }} — Sebastian D’Alessio</title>
+  <link rel="stylesheet" href="./assets/portfolio.css">
+</head>
+<body id="top">
+<a class="skip" href="#role">Skip to the case study</a>
+<header class="mast wrap">
+  <a class="name" href="#top">{{ page.author }}</a>
+  <nav aria-label="Case study sections">
+    <a href="#role">My role</a><a href="#prototype">Prototype</a><a href="#rehearsal">Rehearsal</a><a href="#reflection">Reflection</a>
+  </nav>
+</header>
+<main>
+  <section class="opening wrap" aria-labelledby="title">
+    <div class="opening-copy">
+      <p class="course">{{ page.course }}</p>
+      <h1 id="title">{{ page.title }}</h1>
+      <p class="subtitle">{{ page.subtitle }}</p>
+      <p class="intro">{{ page.intro }}</p>
+      <a class="demo-link" href="{{ page.demo }}">Try the live demo <span aria-hidden="true">↗</span></a>
+    </div>
+    <figure class="cover">
+      <div class="cover-media"><img src="./assets/guitarist.webp" width="1080" height="1200" alt="Django Reinhardt looking down at the strings of his guitar as he plays." fetchpriority="high"></div>
+      <figcaption>Django Reinhardt, New York, 1946. <a href="https://commons.wikimedia.org/wiki/File:Django_Reinhardt_(Gottlieb_07301).jpg">William P. Gottlieb</a></figcaption>
+    </figure>
+  </section>
+  <div class="story wrap">{{ content }}</div>
+</main>
+<footer class="wrap"><span>{{ page.author }} <span class="date">/ 2026</span></span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

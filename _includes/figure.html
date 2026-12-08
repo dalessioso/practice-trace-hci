@@ -1,0 +1,6 @@
+<figure class="product-figure{% if include.compact %} compact{% endif %}">
+  <a href="./assets/{{ include.file }}.webp" aria-label="Enlarge screenshot: {{ include.alt | escape }}">
+    <img src="./assets/{{ include.file }}.webp" alt="{{ include.alt | escape }}" width="{{ include.width }}" height="{{ include.height }}" loading="lazy" decoding="async">
+  </a>
+  <figcaption>{{ include.caption }}{% if include.url %} <a href="{{ include.url }}">{{ include.link }}</a>{% endif %}</figcaption>
+</figure>
