@@ -109,7 +109,7 @@ A singer can tap the phone with a free hand. A guitarist may need both hands for
 
 ### Credits
 
-Maya and Jordan are fictional demo musicians. The a cappella feedback came from a teammate’s informal demo. I used Google AI Studio and Codex for implementation and iteration, and Codex with Blader’s Humanizer to draft and edit this case study.
+Maya and Jordan are fictional demo musicians. The a cappella feedback came from a teammate’s informal demo.
 
 </div>
 </section>
